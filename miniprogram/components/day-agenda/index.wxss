@@ -1,0 +1,37 @@
+.agenda { padding-top: 22rpx; border-top: 2rpx dashed #d9decc; }
+.heading { display: flex; justify-content: space-between; align-items: center; }
+.date { font-weight: 700; font-size: 28rpx; display: flex; gap: 12rpx; align-items: center; }
+.today { font-size: 18rpx; color: #65805b; background: #e6eddd; padding: 2rpx 8rpx; font-weight: 400; }
+.small { color: #a3a48e; font-size: 20rpx; }
+.subheading { display: flex; justify-content: space-between; align-items: center; margin: 28rpx 0 14rpx; color: #6e7964; font-size: 23rpx; }
+.add { background: transparent; color: #8a967e; font-size: 21rpx; line-height: 1.6; padding: 0; margin: 0; border-radius: 0; }
+.add::after, .diary-card::after { border: 0; }
+.event-card { display: flex; align-items: center; gap: 16rpx; width: 100%; padding: 18rpx; margin: 0 0 12rpx; border: 2rpx solid #e1e3d5; background: #fffdf7; box-shadow: 3rpx 3rpx 0 #e9eadd; border-radius: 0; text-align: left; line-height: 1.4; }
+.event-card::after { border: 0; }
+.event-arrow { color: #a4b196; font-size: 30rpx; }
+.event-art { flex-shrink: 0; width: 66rpx; height: 66rpx; background: #f6e9df; }
+.event-text { flex: 1; min-width: 0; }
+.event-title { color: #4e5945; font-size: 25rpx; font-weight: 650; }
+.event-note { color: #a1a28b; font-size: 19rpx; margin-top: 5rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.category { color: #b8877d; background: #f7eeE8; font-size: 19rpx; padding: 4rpx 10rpx; }
+.empty { padding: 18rpx 0; color: #a8ac98; font-size: 22rpx; }
+.todo-card { border: 2rpx solid #e4e6d8; background: #fffdf7; padding: 0 20rpx; }
+.todo-row { display: flex; align-items: center; gap: 18rpx; width: 100%; padding: 20rpx 0; margin: 0; color: #69735d; background: transparent; text-align: left; line-height: 1.4; border-radius: 0; }
+.todo-row + .todo-row { border-top: 2rpx dashed #e9eadf; }
+.checkbox { flex-shrink: 0; width: 28rpx; height: 28rpx; border: 2rpx solid #c3cbb4; text-align: center; line-height: 25rpx; font-size: 22rpx; color: white; }
+.checkbox--checked { background: #78946c; border-color: #78946c; }
+.todo-text { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 24rpx; }
+.todo-check { flex-shrink: 0; padding: 8rpx; margin: -8rpx; background: transparent; border-radius: 0; line-height: 1; }
+.todo-check::after, .todo-action::after { border: 0; }
+.todo-actions { display: flex; flex-shrink: 0; gap: 14rpx; }
+.todo-action { padding: 8rpx 0; margin: 0; color: #899879; background: transparent; font-size: 19rpx; line-height: 1.5; border-radius: 0; }
+.todo-action--delete { color: #bc9387; }
+.todo-text--done { color: #b0b6a5; text-decoration: line-through; }
+.diary-label { font-size: 18rpx; color: #a9ac99; }
+.diary-card { display: flex; gap: 18rpx; align-items: center; width: 100%; padding: 20rpx; margin: 0; background: #edf0e3; border: 2rpx solid #d8dfcc; border-radius: 0; text-align: left; line-height: 1.4; }
+.diary-art { width: 66rpx; height: 78rpx; flex-shrink: 0; }
+.diary-copy { flex: 1; }
+.diary-title { font-size: 25rpx; font-weight: 600; color: #627052; }
+.diary-summary { margin-top: 6rpx; color: #969f86; font-size: 20rpx; }
+.diary-authors { margin-top: 10rpx; color: #a3ab95; font-size: 18rpx; }
+.arrow { color: #9baa8b; font-size: 36rpx; }

@@ -1,0 +1,73 @@
+.us-page { padding-bottom: 46rpx; }
+.title-heart { color: #c99589; font-size: 27rpx; margin-left: 16rpx; }
+.home-card { background: #e7eddf; border: 2rpx solid #cbd8c0; box-shadow: 5rpx 5rpx 0 #dce4d1; margin-top: 30rpx; padding: 26rpx; }
+.home-kicker { font-size: 17rpx; letter-spacing: 4rpx; color: #95a386; }
+.home-main { display: flex; align-items: center; gap: 20rpx; margin: 12rpx 0 20rpx; }
+.home-copy { flex: 1; min-width: 0; }
+.home-name { font-size: 36rpx; font-weight: 700; color: #5c7350; line-height: 1.5; overflow-wrap: anywhere; }
+.home-note { font-size: 21rpx; color: #9aa78c; margin-top: 12rpx; }
+.home-cover { height: 130rpx; width: 150rpx; flex-shrink: 0; }
+.home-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; padding-top: 20rpx; border-top: 2rpx dashed #ced8c2; }
+.home-bottom text { font-size: 19rpx; color: #99a78a; }
+.home-bottom .quiet-button { flex-shrink: 0; }
+.section-title { font-size: 28rpx; }
+.preview-badge { font-size: 18rpx; color: #b0a184; background: #f3ead7; padding: 4rpx 12rpx; }
+.members-card { display: flex; justify-content: space-around; align-items: center; padding: 28rpx 20rpx; }
+.member { display: flex; flex-direction: column; align-items: center; flex: 1; min-width: 0; }
+.avatar { height: 108rpx; width: 108rpx; border: 2rpx solid #dfc8bb; display: flex; justify-content: center; align-items: center; box-shadow: 4rpx 4rpx 0 #ede1d5; }
+.avatar--pink { background: #f4e3dc; }
+.avatar--mint { background: #e5eddd; border-color: #cbd8be; box-shadow: 4rpx 4rpx 0 #e2e8d8; }
+.avatar image { width: 94rpx; height: 94rpx; }
+.member-name { color: #65745b; font-size: 27rpx; font-weight: 650; margin-top: 18rpx; }
+.member-note { color: #a2ad95; font-size: 19rpx; margin-top: 6rpx; }
+.member-connection { align-self: flex-start; padding-top: 32rpx; text-align: center; width: 70rpx; color: #c59b8b; font-size: 25rpx; }
+.connection-line { border-bottom: 2rpx dashed #e1d4c7; margin-top: 8rpx; }
+.members-hint { margin-top: 16rpx; font-size: 19rpx; color: #acb29d; }
+.anniversary-total { font-size: 20rpx; color: #a4ad98; margin-left: 16rpx; }
+.add-anniversary { color: #6b8562; font-size: 24rpx; padding: 6rpx 0; }
+.anniversary-card { border: 2rpx solid #e4d3c7; background: #f7ece3; padding: 22rpx; margin-bottom: 22rpx; box-shadow: 4rpx 4rpx 0 #ece1d5; }
+.anniversary-card--mint { background: #ebf0e2; border-color: #d3ddc7; box-shadow: 4rpx 4rpx 0 #e0e6d5; }
+.anniversary-main { display: flex; gap: 20rpx; align-items: center; }
+.anniversary-main image { width: 100rpx; height: 100rpx; flex-shrink: 0; }
+.anniversary-copy { min-width: 0; flex: 1; }
+.anniversary-name { font-size: 28rpx; font-weight: 650; color: #7b7660; overflow-wrap: anywhere; }
+.anniversary-date { font-size: 20rpx; color: #a49e85; margin-top: 6rpx; }
+.anniversary-date text { margin-left: 16rpx; }
+.anniversary-note { font-size: 20rpx; color: #a59d85; margin-top: 10rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.anniversary-bottom { display: flex; justify-content: space-between; align-items: center; border-top: 2rpx dashed #ded7c5; padding-top: 14rpx; margin-top: 18rpx; }
+.anniversary-bottom text { font-size: 18rpx; color: #afa88f; }
+.anniversary-actions { display: flex; gap: 26rpx; }
+.anniversary-actions button { font-size: 21rpx; color: #7f9270; padding: 4rpx 0; }
+.anniversary-actions .delete-button { color: #b49a8b; }
+.editor { padding: 26rpx; margin-top: 22rpx; }
+.anniversary-editor { margin-top: 0; margin-bottom: 24rpx; }
+.editor-title { font-size: 28rpx; font-weight: 650; color: #6e7e61; }
+.field-hint { font-size: 19rpx; color: #b0b5a1; margin-top: 8rpx; }
+.name-input { width: 100%; height: 100rpx; font-size: 27rpx; color: #687b5b; border-bottom: 2rpx dashed #dce2d0; }
+.placeholder { color: #b3bba7; font-size: 23rpx; }
+.field-label { margin: 24rpx 0 16rpx; font-size: 23rpx; color: #849476; }
+.cover-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16rpx; }
+.cover-option { display: flex; align-items: center; flex-direction: column; background: #f3f2e8; border: 2rpx solid #e3e5d6; color: #a2ad95; font-size: 19rpx; padding: 12rpx 0; }
+.cover-option image { width: 80rpx; height: 80rpx; margin-bottom: 4rpx; }
+.cover-option--selected { background: #e8efdf; border-color: #93ab84; color: #718b61; box-shadow: 3rpx 3rpx 0 #d5dfc9; }
+.form-actions { display: flex; gap: 20rpx; margin-top: 28rpx; }
+.cancel-button, .save-button { padding: 20rpx 12rpx; font-size: 25rpx; text-align: center; }
+.cancel-button { width: 30%; color: #9aa78a; border: 2rpx solid #dde3d1; }
+.save-button { flex: 1; background: #42654f; color: #fffdf7; box-shadow: 4rpx 4rpx 0 #c8d4bd; }
+.date-picker { display: flex; align-items: center; justify-content: space-between; background: #f0f4e8; border: 2rpx solid #d9e1cd; padding: 22rpx 20rpx; font-size: 25rpx; color: #718763; }
+.date-picker text + text { color: #a1ad93; font-size: 20rpx; }
+.optional { margin-left: 16rpx; font-size: 19rpx; color: #b4baa8; }
+.note-input { width: 100%; min-height: 100rpx; max-height: 300rpx; font-size: 23rpx; color: #7b896b; line-height: 1.8; }
+.tone-row { display: flex; gap: 18rpx; align-items: center; margin-top: 24rpx; font-size: 23rpx; color: #849476; }
+.tone { font-size: 21rpx; padding: 12rpx 22rpx; border: 2rpx solid transparent; color: #9b927c; }
+.tone--pink { background: #f5e3db; }
+.tone--mint { background: #e1ebd6; }
+.tone--selected { border-color: #a9b795; }
+.anniversary-empty { text-align: center; padding: 30rpx 20rpx; color: #869778; font-size: 27rpx; }
+.anniversary-empty image { width: 120rpx; height: 120rpx; }
+.anniversary-empty text { display: block; font-size: 20rpx; color: #aab39d; margin-top: 10rpx; }
+.anniversary-empty .quiet-button { display: inline-block; margin-top: 24rpx; }
+.preview-info { background: #f3f0e4; border: 2rpx dashed #dfdeca; padding: 24rpx; margin-top: 34rpx; color: #a4a88e; font-size: 20rpx; line-height: 1.9; }
+.info-title { font-size: 24rpx; color: #8a957a; margin-bottom: 8rpx; }
+.page-footer { text-align: center; font-size: 19rpx; letter-spacing: 2rpx; color: #b1b99f; margin-top: 34rpx; }
+.unavailable { padding-top: 60rpx; }

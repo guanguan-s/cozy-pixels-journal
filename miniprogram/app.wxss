@@ -1,0 +1,25 @@
+@import './styles/tokens.wxss';
+
+page { background: var(--paper); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; font-size: 28rpx; line-height: 1.5; }
+view, button, text { box-sizing: border-box; }
+button { margin: 0; padding: 0; background: transparent; color: inherit; font: inherit; line-height: inherit; border-radius: 0; }
+button::after { border: 0; }
+.page { padding: 20rpx 32rpx 36rpx; }
+.page-title { font-size: 40rpx; font-weight: 700; letter-spacing: 2rpx; }
+.page-subtitle { margin-top: 8rpx; color: var(--muted); font-size: 23rpx; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; margin: 32rpx 0 20rpx; }
+.section-title { font-size: 30rpx; font-weight: 650; }
+.tiny-label { color: var(--muted); font-size: 21rpx; letter-spacing: 2rpx; }
+.pixel-card { border: 2rpx solid var(--line); background: var(--card); box-shadow: 4rpx 4rpx 0 #e7e9db; }
+.quiet-button { color: var(--green); font-size: 23rpx; padding: 8rpx 16rpx; border: 2rpx solid #d7decb; background: #fffdf7; }
+.pixel-plus { display: flex; align-items: center; justify-content: center; width: 68rpx; height: 68rpx; color: #fffdf7; background: var(--green); box-shadow: 4rpx 4rpx 0 #cad2bc; font-size: 40rpx; }
+.muted { color: var(--muted); }
+
+.state-card { margin: 56rpx 0 32rpx; padding: 44rpx 28rpx; text-align: center; }
+.state-card .state-art { width: 132rpx; height: 132rpx; margin-bottom: 22rpx; }
+.state-card .page-title { font-size: 32rpx; letter-spacing: 1rpx; }
+.state-card .page-subtitle { line-height: 1.8; margin-top: 16rpx; overflow-wrap: anywhere; }
+.state-actions { display: flex; flex-direction: column; gap: 20rpx; max-width: 390rpx; margin: 32rpx auto 0; }
+.state-actions button { min-height: 76rpx; padding: 18rpx 24rpx; }
+.state-inline { padding: 24rpx; margin: 24rpx 0; color: var(--muted); text-align: center; border: 2rpx dashed var(--line); background: var(--card); line-height: 1.8; }
+.state-inline .quiet-button { margin: 18rpx auto 0; display: inline-block; }

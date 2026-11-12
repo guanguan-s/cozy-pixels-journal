@@ -1,0 +1,27 @@
+<view class="page" wx:if="{{available}}">
+  <preview-notice wx:if="{{!cloudMode}}"></preview-notice>
+  <view class="space-header"><view><view class="space-name">{{space.name}}<text class="name-star">✦</text></view><view class="page-subtitle">{{space.subtitle}}</view></view><image class="space-pet" src="/assets/pixel/{{space.cover}}.png" mode="aspectFit"></image></view>
+  <anniversary-carousel items="{{anniversaries}}"></anniversary-carousel>
+  <button wx:if="{{!anniversaries.length}}" class="anniversary-empty" bindtap="onOpenUs">＋ 去「我们」记下一个特别的日子</button>
+  <view class="month-heading"><picker mode="date" fields="month" value="{{month}}" start="0001-01" end="9999-12" bindchange="onChooseMonth"><view class="month-name">{{monthTitle}}<text class="month-dropdown">⌄</text><text class="month-subtitle">左右滑动切月 · 点击年月选择</text></view></picker><view class="month-actions"><button class="today-button" bindtap="onToday">今天</button><button class="nav-button" data-offset="-1" bindtap="onShiftMonth" aria-label="上个月">‹</button><button class="nav-button" data-offset="1" bindtap="onShiftMonth" aria-label="下个月">›</button></view></view>
+  <month-calendar month="{{month}}" selected="{{selected}}" today="{{today}}" marks="{{marks}}" bind:selectdate="onSelectDate" bind:shiftmonth="onSwipeMonth"></month-calendar>
+  <day-agenda wx:if="{{dayAvailable}}" cloud-mode="{{cloudMode}}" events-available="{{eventsAvailable}}" diary-available="{{diaryAvailable}}" todo-available="{{todoAvailable}}" todo-busy="{{todoBusy || todoPendingAction || todoOpen}}" day="{{day}}" heading="{{heading}}" is-today="{{selected === today}}" bind:addevent="onAddEvent" bind:openevent="onOpenEvent" bind:opendiary="onOpenDiary" bind:addtodo="onAddTodo" bind:edittodo="onEditTodo" bind:deletetodo="onDeleteTodo" bind:toggletodo="onToggleTodo"></day-agenda>
+  <view wx:if="{{cloudMode && !dayAvailable}}" class="anniversary-empty">{{cloudLoading ? '正在读取当天内容…' : '当天内容暂不可用，请重试加载。'}}</view>
+  <view wx:if="{{diaryLoadError}}" class="anniversary-empty">日记读取失败：{{diaryLoadError}}<button bindtap="refresh">重试加载</button></view>
+  <view wx:if="{{todoLoadError}}" class="anniversary-empty">待办读取失败：{{todoLoadError}}<button bindtap="refresh">重试加载</button></view>
+  <view wx:if="{{todoActionError}}" class="anniversary-empty">{{todoActionError}}</view>
+  <button wx:if="{{todoPendingAction}}" class="quiet-button" bindtap="onRetryTodoAction" loading="{{todoBusy}}" disabled="{{todoBusy}}">重试确认上次待办操作</button>
+  <view wx:if="{{cloudError}}" class="anniversary-empty">{{cloudError}}<button bindtap="refresh">重试加载</button></view>
+  <view class="footer"><view class="footer-pixel"></view><text>一点一滴，都是我们的生活</text><view class="footer-pixel"></view></view>
+</view>
+<view wx:if="{{todoOpen}}" class="todo-mask" bindtap="onCloseTodo">
+  <view class="todo-sheet" catchtap="onTodoSheetTap">
+    <view class="todo-sheet-heading"><view><view class="todo-sheet-title">{{todoId ? '补充这件小事' : '记下一件小事'}}</view><view class="todo-sheet-date">{{todoHeading}}{{cloudMode ? ' · 共享待办' : ' · 本次预览'}}</view></view><button class="todo-close" bindtap="onCloseTodo" disabled="{{todoBusy || todoRetrying}}">取消</button></view>
+    <textarea class="todo-input" value="{{todoText}}" bindinput="onTodoInput" placeholder="比如：买好电影票、出门记得带伞" maxlength="200" disabled="{{todoBusy || todoRetrying}}" adjust-position="true"></textarea>
+    <view class="todo-limit">{{todoCount}} / 100 字 · 两个人共用的小事清单</view>
+    <view wx:if="{{todoError}}" class="todo-error">{{todoError}}</view>
+    <button wx:if="{{cloudMode && todoId && !todoRetrying}}" class="quiet-button" bindtap="onReloadTodo" disabled="{{todoBusy}}">放弃草稿并载入最新待办</button>
+    <button class="todo-save" bindtap="onSaveTodo" loading="{{todoBusy}}" disabled="{{todoBusy}}">{{todoRetrying ? '重试确认上次保存' : (todoId ? '保存修改' : '加入当天清单')}}</button>
+  </view>
+</view>
+<view wx:if="{{!available}}" class="page"><view class="state-card pixel-card"><image class="state-art" src="/assets/pixel/couple.png" mode="aspectFit"></image><view class="page-title">{{cloudLoading ? '正在连接小窝' : (noSpace ? '从一个小窝开始' : '暂时没能打开空间')}}</view><view class="page-subtitle">{{cloudLoading ? '稍等一下，正在读取你们的空间。' : (noSpace ? '创建一个空间，也可以通过对方的邀请加入。' : (cloudError || '稍后再试一次吧。'))}}</view><view wx:if="{{!cloudLoading}}" class="state-actions"><button wx:if="{{!noSpace}}" class="quiet-button" bindtap="refresh">重新加载</button><button class="quiet-button" bindtap="onSpaceManagement">创建或管理双人空间</button></view></view></view>

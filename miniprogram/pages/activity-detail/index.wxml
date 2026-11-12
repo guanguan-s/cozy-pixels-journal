@@ -1,0 +1,13 @@
+<view class="page detail-page" wx:if="{{available && card}}">
+  <preview-notice wx:if="{{!cloudMode}}"></preview-notice>
+  <view class="detail-cover cover-{{card.cover}}"><text class="detail-spark">✦</text><image src="/assets/pixel/{{card.cover}}.png" mode="aspectFit"></image><text class="detail-cover-note">A LITTLE PLAN FOR US</text></view>
+  <view class="detail-header"><view class="category-label">{{card.categoryName}}</view><button class="quiet-button" bindtap="onEdit">编辑收藏</button></view>
+  <view class="detail-title">{{card.title}}</view><view class="detail-subtitle">想和你一起，把期待过成日常。</view>
+  <view class="note-card pixel-card"><view class="field-caption">✎ 留给我们的小备注</view><view class="detail-note">{{card.note || '还没有备注，下次想到的时候再补上。'}}</view></view>
+  <view class="detail-info" wx:if="{{card.addressText}}"><text class="info-label">地址</text><text selectable class="info-value">{{card.addressText}}</text></view>
+  <view class="detail-info" wx:if="{{card.referenceUrl}}"><text class="info-label">参考</text><text selectable class="info-value reference-value">{{card.referenceUrl}}</text></view>
+  <view class="schedule-card"><view class="section-title">挑个日子，一起出发</view><view class="schedule-subtitle">不用选几点，只要约好是哪一天。</view><picker disabled="{{busy || pendingSchedule}}" mode="date" value="{{date}}" bindchange="onDateChange"><view class="date-picker"><text>{{dateLabel}}</text><text class="picker-hint">更换日期 ›</text></view></picker><button class="primary-button" bindtap="onSchedule" disabled="{{arranged || busy}}" loading="{{busy}}">{{arranged ? '这一天已安排好 ✓' : '＋ 安排到日历'}}</button><view class="schedule-result" wx:if="{{arranged}}"><text>{{cloudMode ? '已保存到共享日历。' : '已加入本次预览的日历，重启后清空。'}}</text><button class="calendar-link" bindtap="onViewCalendar">去日历看看 ↗</button></view><view class="schedule-footer" wx:else>这张收藏会一直留着，下次还可以再约。</view></view>
+  <view wx:if="{{error}}" class="page-subtitle">{{error}}</view>
+  <button disabled="{{busy || pendingSchedule}}" class="remove-button" bindtap="onDelete">移除这个收藏</button>
+</view>
+<view class="page" wx:else><view class="state-card pixel-card"><image class="state-art" src="/assets/pixel/cat.png" mode="aspectFit"></image><view class="page-title">{{loading ? '正在翻开收藏' : (available ? '这张收藏已经不在了' : '暂时没能打开收藏')}}</view><view class="page-subtitle">{{loading ? '稍等一下，正在读取收藏。' : (error || '返回收藏册，看看其他小期待。')}}</view><view wx:if="{{!loading}}" class="state-actions"><button wx:if="{{cloudMode && !available}}" class="quiet-button" bindtap="loadCloud">重新加载</button><button class="quiet-button" bindtap="onBack">回到活动</button></view></view></view>

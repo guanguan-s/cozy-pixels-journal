@@ -1,0 +1,11 @@
+page {
+  --paper: #faf7ee;
+  --card: #fffdf7;
+  --ink: #3f493e;
+  --muted: #879080;
+  --line: #e1e4d6;
+  --green: #42654f;
+  --mint: #e4edde;
+  --pink: #f5e1dc;
+  --yellow: #f5e9bf;
+}

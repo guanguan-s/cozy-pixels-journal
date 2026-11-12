@@ -1,0 +1,1 @@
+{ "desc": "界面开发阶段，不提供搜索收录", "rules": [{ "action": "disallow", "page": "*" }] }

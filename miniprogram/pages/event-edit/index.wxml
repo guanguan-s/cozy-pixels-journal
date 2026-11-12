@@ -1,0 +1,26 @@
+<view class="page" wx:if="{{available && !missing}}">
+  <preview-notice wx:if="{{!cloudMode}}"></preview-notice>
+  <view class="event-header"><view><view class="page-title">{{showSavedActions ? '这次期待已记好' : (form.id ? '调整这次小期待' : '安排一点小期待')}}</view><view class="page-subtitle">选一天，做点喜欢的事。</view></view><image src="/assets/pixel/couple.png" mode="aspectFit" class="event-pet"></image></view>
+  <view wx:if="{{!showSavedActions}}" class="event-form pixel-card">
+    <view class="field-label">这次想一起做什么</view>
+    <input class="event-input" value="{{form.title}}" data-field="title" bindinput="onInput" maxlength="160" placeholder="比如：一起去看一场展览" disabled="{{saving || retrying}}" />
+    <view class="field-hint">名称最多 80 字</view>
+    <view class="field-label">安排在哪一天</view>
+    <picker mode="date" value="{{form.date}}" bindchange="onDate" disabled="{{saving || retrying}}"><view class="event-date"><text>{{form.date}}</text><text>选择日期 ›</text></view></picker>
+    <view class="field-label">再记一点点<text class="optional">选填</text></view>
+    <textarea class="event-note" value="{{form.note}}" data-field="note" bindinput="onInput" maxlength="4000" placeholder="想做什么、需要准备什么……" disabled="{{saving || retrying}}"></textarea>
+    <view class="field-hint">备注最多 2000 字 · 这里只调整本次活动安排</view>
+  </view>
+  <button wx:if="{{!showSavedActions && sourceId && !sourceRemoved}}" class="source-card" bindtap="onOpenSource">来自收藏：{{sourceTitle}}<text>查看收藏 ›</text></button>
+  <view wx:if="{{!showSavedActions && sourceRemoved}}" class="source-removed">原收藏已移除，这次日历安排仍可独立修改。</view>
+  <view wx:if="{{error}}" class="event-error">{{error}}</view>
+  <button wx:if="{{cloudMode && !showSavedActions && !retrying}}" class="quiet-button" bindtap="onReloadCloud" disabled="{{saving}}">放弃草稿并载入最新安排</button>
+  <button wx:if="{{!showSavedActions}}" class="event-save" bindtap="onSave" disabled="{{saving}}" loading="{{saving}}">{{retrying ? '重试确认上次保存' : (form.id ? '保存这次安排' : '加入日历')}}</button>
+  <button wx:if="{{form.id && !showSavedActions}}" class="event-delete" bindtap="onDelete" disabled="{{saving || retrying}}">移除这次安排</button>
+  <view wx:if="{{showSavedActions}}" class="pixel-card event-form"><view class="page-title">已保存到共享日历</view><view class="page-subtitle">可以手动发给 TA，也可以回到日历。</view><button class="quiet-button" bindtap="onContinueEditing">继续编辑这次安排</button></view>
+  <button wx:if="{{cloudMode && form.id}}" class="quiet-button" open-type="share" disabled="{{!shareMeta || !shareMeta.canShare || saving || loading || retrying || shareDirty}}">发给 TA</button>
+  <view wx:if="{{shareError}}" class="event-error">{{shareError}}<button class="quiet-button" bindtap="prepareShare">重试准备分享</button></view>
+  <button class="event-back" bindtap="onBackCalendar">回到日历</button>
+  <view class="event-footnote">未提交内容仅保留本次运行，重启后清空。</view>
+</view>
+<view class="page" wx:else><view class="state-card pixel-card"><image class="state-art" src="/assets/pixel/diary.png" mode="aspectFit"></image><view class="page-title">{{loading ? '正在读取安排' : (missing ? '这份安排已经不在了' : '暂时没能打开安排')}}</view><view class="page-subtitle">{{loading ? '稍等一下，正在读取内容。' : (error || '返回后重新选择，再试一次吧。')}}</view><view wx:if="{{!loading}}" class="state-actions"><button wx:if="{{cloudMode && !missing}}" class="quiet-button" bindtap="loadCloud">重新加载</button><button class="quiet-button" bindtap="onBackCalendar">回到日历</button></view></view></view>

@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "我们的小日子",
+  "enablePullDownRefresh": true,
+  "usingComponents": {
+    "preview-notice": "/components/preview-notice/index",
+    "month-calendar": "/components/month-calendar/index",
+    "anniversary-carousel": "/components/anniversary-carousel/index",
+    "day-agenda": "/components/day-agenda/index"
+  }
+}

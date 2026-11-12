@@ -1,0 +1,1 @@
+{ "navigationBarTitleText": "我们的小窝", "enablePullDownRefresh": true, "usingComponents": { "preview-notice": "/components/preview-notice/index" } }

@@ -1,0 +1,8 @@
+.check-card { margin: 32rpx 0; padding: 26rpx; background: #fffdf7; }
+.check-label { color: #99a28c; font-size: 22rpx; margin: 20rpx 0 10rpx; }
+.check-value { font-size: 24rpx; color: #67795b; overflow-wrap: anywhere; }
+.check-status { font-size: 27rpx; color: #4d7158; }
+.check-button { margin: 0; padding: 22rpx; color: #fffdf4; background: #4d715b; font-size: 26rpx; line-height: 1.4; border-radius: 0; }
+.check-button::after { border: 0; }
+.check-error { margin-top: 22rpx; color: #b77d6b; font-size: 24rpx; }
+.check-note { margin-top: 24rpx; color: #9da68f; font-size: 22rpx; line-height: 1.8; }

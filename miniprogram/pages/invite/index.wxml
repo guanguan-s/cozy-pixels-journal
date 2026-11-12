@@ -1,0 +1,7 @@
+<view class="page space-page"><view class="page-title">双人空间邀请</view>
+  <view wx:if="{{!available}}" class="pixel-card space-panel">双人空间还在准备中，开放后再一起记录。</view>
+  <view wx:elif="{{joined}}" class="pixel-card space-panel"><view>已加入空间</view><button class="quiet-button" bindtap="onManage">查看空间</button></view>
+  <view wx:elif="{{token}}" class="pixel-card space-panel"><view>有人邀请你一起记录生活</view><view class="page-subtitle">确认后将共享空间内容。已有空间不能直接加入；邀请仅在生成后 24 小时内有效。</view><button class="quiet-button" bindtap="onAccept" loading="{{busy}}" disabled="{{busy || confirming}}">确认加入</button></view>
+  <view wx:else class="space-panel">邀请链接不完整，请对方重新分享。</view>
+  <view class="space-error" wx:if="{{error}}">{{error}}</view>
+</view>

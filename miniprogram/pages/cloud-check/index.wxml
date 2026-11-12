@@ -1,0 +1,80 @@
+<view wx:if="{{checksAllowed}}" class="page check-page">
+  <view class="page-title">开发环境检查</view><view class="page-subtitle">手动验证云能力 · 不保存或迁移手账内容</view>
+  <view class="check-card pixel-card"><view class="check-label">配置的云环境</view><view class="check-value">{{envId || '尚未配置'}}</view><view class="check-label">检查状态</view><view class="check-status">{{status === 'idle' ? '尚未检查' : status === 'checking' ? '正在检查' : status === 'passed' ? '云调用与微信身份检查通过' : '检查未完成'}}</view>
+    <view wx:if="{{status === 'passed'}}"><view class="check-label">本次 AppID</view><view class="check-value">{{appId}}</view><view class="check-label">云端 Node 版本</view><view class="check-value">{{nodeVersion}}</view></view>
+    <view wx:if="{{error}}" class="check-error">{{error}}</view>
+  </view>
+  <button class="check-button" loading="{{status === 'checking'}}" disabled="{{status === 'checking' || databaseStatus === 'checking' || storageStatus === 'checking' || privacyStatus === 'checking' || textStatus === 'checking' || callbackStatus === 'checking' || mediaStatus === 'checking' || !envId}}" bindtap="onCheck">{{status === 'idle' ? '检查云连接' : '重新检查云连接'}}</button>
+  <view class="check-card pixel-card">
+    <view class="check-label">数据库检查</view><view class="check-status">{{databaseStatus === 'idle' ? '尚未检查' : databaseStatus === 'checking' ? '正在写入、验证事务并清理' : databaseStatus === 'passed' ? '读写、事务提交、回滚与清理均通过' : '检查未完成'}}</view>
+    <view wx:if="{{databaseStatus === 'passed'}}"><view class="check-label">本次 AppID</view><view class="check-value">{{databaseAppId}}</view><view class="check-label">云端 Node 版本</view><view class="check-value">{{databaseNodeVersion}}</view></view>
+    <view wx:if="{{databaseError}}" class="check-error">{{databaseError}}</view>
+  </view>
+  <button class="check-button" loading="{{databaseStatus === 'checking'}}" disabled="{{status === 'checking' || databaseStatus === 'checking' || storageStatus === 'checking' || privacyStatus === 'checking' || textStatus === 'checking' || callbackStatus === 'checking' || mediaStatus === 'checking' || !envId}}" bindtap="onCheckDatabase">{{databaseStatus === 'idle' ? '检查数据库与事务' : '重新检查数据库与事务'}}</button>
+  <view class="check-card pixel-card">
+    <view class="check-label">512 KiB 图片传输</view><view class="check-status">{{storageStatus === 'idle' ? '尚未检查' : storageStatus === 'checking' ? '正在上传、读回比对并清理' : storageStatus === 'passed' ? '上传、读回一致与清理通过' : '检查未完成'}}</view>
+    <view wx:if="{{storageStatus === 'passed'}}">
+      <view class="check-label">本次 AppID · 云端 Node</view><view class="check-value">{{storageAppId}} · {{storageNodeVersion}}</view>
+      <view class="check-label">图片原始字节 · 单向 base64 字节</view><view class="check-value">{{storageBytes}} · {{storageBase64Bytes}}（不含协议开销）</view>
+      <view class="check-label">客户端总往返耗时</view><view class="check-value">{{storageRoundTripMs}} ms</view>
+      <view class="check-label">云存储上传 · 读取 · 函数检查耗时</view><view class="check-value">{{storageUploadMs}} · {{storageDownloadMs}} · {{storageServerMs}} ms</view>
+    </view>
+    <view wx:if="{{storageError}}" class="check-error">{{storageError}}</view>
+  </view>
+  <button class="check-button" loading="{{storageStatus === 'checking'}}" disabled="{{status === 'checking' || databaseStatus === 'checking' || storageStatus === 'checking' || privacyStatus === 'checking' || textStatus === 'checking' || callbackStatus === 'checking' || mediaStatus === 'checking' || !envId}}" bindtap="onCheckStorage">{{storageStatus === 'idle' ? '检查 512 KiB 图片传输' : '重新检查图片传输'}}</button>
+  <view class="check-note">先在云开发控制台创建 readiness_probes 测试集合，关闭客户端读写；重新上传并部署 readiness 云函数后再检查。</view>
+  <view class="check-card pixel-card">
+    <view class="check-label">客户端私有权限</view><view class="check-status">{{privacyStatus === 'idle' ? '尚未检查' : privacyStatus === 'checking' ? '正在验证客户端拒绝与测试文件清理' : privacyStatus === 'passed' ? '客户端下载、取址与上传均被拒绝，清理通过' : '检查未通过或结果未确认'}}</view>
+    <view wx:if="{{privacyStatus === 'passed' || privacyStatus === 'failed'}}">
+      <view class="check-label">直接下载</view><view class="check-value">{{privacyDownload === 'denied' ? '明确拒绝' : privacyDownload === 'allowed' ? '访问被允许' : '未确认拒绝'}}<text wx:if="{{privacyDownloadCode}}"> · 返回码 {{privacyDownloadCode}}</text></view>
+      <view wx:if="{{privacyDownloadNote}}" class="check-value">{{privacyDownloadNote}}</view>
+      <view class="check-label">获取图片地址</view><view class="check-value">{{privacyURL === 'denied' ? '明确拒绝' : privacyURL === 'allowed' ? '取址被允许' : '未确认拒绝'}}<text wx:if="{{privacyURLCode}}"> · 返回码 {{privacyURLCode}}</text></view>
+      <view wx:if="{{privacyURLReason}}" class="check-value">{{privacyURLReason}}</view>
+      <view class="check-label">直接新建上传</view><view class="check-value">{{privacyUpload === 'denied' ? '明确拒绝' : privacyUpload === 'allowed' ? '上传被允许' : '未确认拒绝'}}<text wx:if="{{privacyUploadCode}}"> · 返回码 {{privacyUploadCode}}</text></view>
+      <view class="check-label">云端测试文件 · 本地临时副本</view><view class="check-value">{{privacyCloudCleanup ? '清理通过' : '清理未确认'}} · {{privacyLocalCleanup ? '清理通过' : '清理未确认'}}</view>
+    </view>
+    <view wx:if="{{privacyProbeId}}" class="check-value">测试编号：{{privacyProbeId}}</view>
+    <view wx:if="{{privacyError}}" class="check-error">{{privacyError}}</view>
+  </view>
+  <button class="check-button" loading="{{privacyStatus === 'checking'}}" disabled="{{status === 'checking' || databaseStatus === 'checking' || storageStatus === 'checking' || privacyStatus === 'checking' || textStatus === 'checking' || callbackStatus === 'checking' || mediaStatus === 'checking' || !envId}}" bindtap="onCheckPrivacy">{{privacyStatus === 'idle' ? '检查客户端私有权限' : '重新检查客户端私有权限'}}</button>
+  <view class="check-card pixel-card">
+    <view class="check-label">文本安全 2.0</view><view class="check-status">{{textStatus === 'idle' ? '尚未检查' : textStatus === 'checking' ? '正在检查固定测试句' : textStatus === 'passed' ? '文本接口调用完成，正常样本检查通过' : textStatus === 'completed' ? '接口调用完成，样本未获通过' : '检查未完成'}}</view>
+    <view wx:if="{{textSuggest}}"><view class="check-label">综合建议</view><view class="check-value">{{textSuggest === 'pass' ? '通过' : textSuggest === 'review' ? '需复核' : '存在风险'}} · {{textSuggest}}</view></view>
+    <view wx:if="{{textTraceId}}" class="check-value">请求编号：{{textTraceId}}</view>
+    <view wx:if="{{textError}}" class="check-error">{{textError}}</view>
+  </view>
+  <button class="check-button" loading="{{textStatus === 'checking'}}" disabled="{{status === 'checking' || databaseStatus === 'checking' || storageStatus === 'checking' || privacyStatus === 'checking' || textStatus === 'checking' || callbackStatus === 'checking' || mediaStatus === 'checking' || !envId}}" bindtap="onCheckText">{{textStatus === 'idle' ? '检查文本安全 2.0' : '重新检查文本安全'}}</button>
+  <view class="check-note">只向微信内容安全接口提交固定合成句，不读取你的日记。未上架小程序文本检查每日上限100次；本检查不自动重试。需先部署包含文本检查的新 readiness，图片审核与可信回调另行验证。</view>
+  <view class="check-card pixel-card">
+    <view class="check-label">审核回调调用隔离</view><view class="check-status">{{callbackStatus === 'idle' ? '尚未检查' : callbackStatus === 'checking' ? '正在验证接收函数存在与客户端调用拒绝' : callbackStatus === 'passed' ? '接收函数存在，客户端伪造调用被平台拒绝' : '隔离未通过或结果未确认'}}</view>
+    <view wx:if="{{callbackReason}}" class="check-value">{{callbackReason}}</view><view wx:if="{{callbackCode}}" class="check-value">返回码：{{callbackCode}}</view>
+    <view wx:if="{{callbackError}}" class="check-error">{{callbackError}}</view>
+  </view>
+  <button class="check-button" loading="{{callbackStatus === 'checking'}}" disabled="{{status === 'checking' || databaseStatus === 'checking' || storageStatus === 'checking' || privacyStatus === 'checking' || textStatus === 'checking' || callbackStatus === 'checking' || mediaStatus === 'checking' || !envId}}" bindtap="onCheckCallback">{{callbackStatus === 'idle' ? '检查审核回调调用隔离' : '重新检查回调调用隔离'}}</button>
+  <view class="check-note">先部署独立接收函数并关闭其客户端调用权限。此检查只发送合成事件，不提交图片；函数内拒绝、网络错误或函数不存在都不算平台隔离通过。实际图片回调来源和审核结果仍待验证。</view>
+  <view class="check-note">数据库按钮会写入两份临时测试记录，并在检查后清理；不会上传手账内容。异常中断时需核对测试集合残留。</view>
+  <view class="check-note">图片检查前，在云控制台“存储”的权限设置中关闭客户端读写，再重新部署 readiness。只使用包内合成测试图，不读取你的相册。超时或失败后先核对专用测试文件残留。</view>
+  <view class="check-note">通过仅代表本次传输能力验证，客户端拒绝访问、私有权限隔离、内容检查、业务并发和双人共享仍待分别验证。</view>
+  <view class="check-note">私有权限检查只操作合成测试文件。只有明确的存储权限拒绝才算通过，文件不存在、网络故障和超时不算；不会放宽存储规则。当前测试身份通过不代表另一账号、退出或跨空间权限已验收。</view>
+  <view class="check-card pixel-card">
+    <view class="check-label">合成图片异步审核 · 来源观察</view>
+    <view class="check-status">{{mediaStatus === 'idle' ? '没有当前身份的待恢复检查' : mediaStatus === 'checking' ? '正在请求，受理后返回' : mediaStatus === 'cleaned' ? '测试资源清理通过；可信审核仍未验收' : mediaStatus === 'observed' ? '匹配回调已到达，来源尚未确认' : mediaStatus === 'pending' ? '已登记，等待受理或回调' : '需要恢复查询或补偿清理'}}</view>
+    <view wx:if="{{mediaResult}}">
+      <view class="check-label">测试编号 · 阶段</view><view class="check-value">{{mediaResult.probeId}} · {{mediaResult.mediaPhase}}</view>
+      <view class="check-label">接口受理 · 匹配回调</view><view class="check-value">{{mediaResult.mediaAccepted ? '已受理' : '未确认'}} · {{mediaResult.mediaCallbackArrived ? '已观察到' : '未观察到'}}</view>
+      <view wx:if="{{mediaResult.mediaTraceId}}" class="check-value">traceId：{{mediaResult.mediaTraceId}}</view>
+      <view wx:if="{{mediaResult.mediaSource}}" class="check-value">运行时 SOURCE：{{mediaResult.mediaSource}}（待核验）</view>
+      <view wx:if="{{mediaResult.mediaCallbackArrived}}" class="check-value">suggest：{{mediaResult.mediaSuggest || '无有效建议'}} · errcode：{{mediaResult.mediaErrorCode}}</view>
+      <view wx:if="{{mediaResult.mediaDiagnosticStage}}" class="check-value">接收器诊断：{{mediaResult.mediaDiagnosticStage}} · SOURCE：{{mediaResult.mediaDiagnosticSource || '缺失或格式无效'}} · traceId：{{mediaResult.mediaDiagnosticTraceMatched ? '已匹配' : '未匹配'}}（仅诊断）</view>
+      <view wx:if="{{mediaResult.mediaCleanupStage}}" class="check-value">清理诊断：{{mediaResult.mediaCleanupStage}} / {{mediaResult.mediaCleanupErrorCode}} / HTTP {{mediaResult.mediaCleanupHTTPStatus}}</view>
+      <view class="check-value">来源可信：未确认 · 清理：{{mediaResult.mediaCleanupVerified ? '已确认' : '未确认'}} · 整体：未通过</view>
+    </view>
+    <view wx:if="{{mediaError}}" class="check-error">{{mediaError}}</view>
+    <view wx:if="{{mediaError && mediaResult}}" class="check-note">保留的是上次查询记录，请恢复查询确认当前状态。</view>
+  </view>
+  <button class="check-button" disabled="{{status === 'checking' || databaseStatus === 'checking' || storageStatus === 'checking' || privacyStatus === 'checking' || textStatus === 'checking' || callbackStatus === 'checking' || mediaStatus === 'checking' || (mediaResult && !mediaResult.mediaCleanupVerified) || !envId}}" bindtap="onStartMedia">提交一次固定合成图</button>
+  <button class="check-button" disabled="{{status === 'checking' || databaseStatus === 'checking' || storageStatus === 'checking' || privacyStatus === 'checking' || textStatus === 'checking' || callbackStatus === 'checking' || mediaStatus === 'checking' || !envId}}" bindtap="onQueryMedia">恢复／查询图片审核</button>
+  <button class="check-button" disabled="{{status === 'checking' || databaseStatus === 'checking' || storageStatus === 'checking' || privacyStatus === 'checking' || textStatus === 'checking' || callbackStatus === 'checking' || mediaStatus === 'checking' || !mediaResult || mediaResult.mediaCleanupVerified || !envId}}" bindtap="onFinishMedia">清理本次测试资源</button>
+  <view class="check-note">仅提交包内512 KiB合成JPEG，不读相册或日记。受理后不等待回调；可关闭页面，重新进入会恢复查询，不自动重投。最长等待30分钟，35分钟后可回收。回调到达后先保存测试编号、traceId与SOURCE截图，再清理。来源未核对前，pass也不代表可信审核通过。</view>
+</view>
+<view wx:else class="page check-page"><view class="page-title">暂不可用</view><view class="page-subtitle">该页面仅供开发调试。</view></view>

@@ -1,0 +1,2 @@
+.notice { display: flex; align-items: center; gap: 10rpx; margin: 0 0 28rpx; color: #929383; font-size: 20rpx; }
+.notice-dot { flex-shrink: 0; width: 8rpx; height: 8rpx; background: #d1b56f; }

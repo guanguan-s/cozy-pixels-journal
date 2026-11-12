@@ -1,0 +1,14 @@
+<view class="calendar">
+  <view class="weekdays"><text wx:for="{{weekdays}}" wx:key="*this">{{item}}</text></view>
+  <view class="grid" bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtouchcancel="onTouchCancel">
+    <button wx:for="{{cells}}" wx:key="date" class="day {{item.inMonth ? '' : 'day--outside'}} {{item.date === selected ? 'day--selected' : ''}}" data-date="{{item.date}}" bindtap="selectDate" disabled="{{!item.selectable}}" aria-label="{{item.date}}">
+      <view class="day-number {{item.date === today ? 'day-number--today' : ''}}">{{item.day}}</view>
+      <view class="day-marks">
+        <view wx:if="{{item.eventCount}}" class="mark mark--event"></view>
+        <view wx:if="{{item.incompleteTodoCount}}" class="mark mark--todo"></view>
+        <view wx:if="{{item.hasDiary}}" class="mark mark--diary"></view>
+      </view>
+    </button>
+  </view>
+  <view class="legend"><view class="legend-item"><text class="legend-dot event"></text>活动</view><view class="legend-item"><text class="legend-dot todo"></text>待办</view><view class="legend-item"><text class="legend-dot diary"></text>日记</view></view>
+</view>

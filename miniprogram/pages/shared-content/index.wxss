@@ -1,0 +1,4 @@
+.shared-page { text-align: center; padding-top: 140rpx; }
+.shared-page image { width: 180rpx; height: 180rpx; margin-bottom: 32rpx; image-rendering: pixelated; }
+.shared-page .page-subtitle { margin: 28rpx 0; }
+.shared-page button { margin-top: 24rpx; }

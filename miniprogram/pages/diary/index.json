@@ -1,0 +1,1 @@
+{ "navigationBarTitleText": "这一天的共同日记", "enablePullDownRefresh": true, "usingComponents": { "preview-notice": "/components/preview-notice/index" } }

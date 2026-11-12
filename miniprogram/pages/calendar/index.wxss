@@ -1,0 +1,26 @@
+.space-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30rpx; }
+.space-name { display: flex; align-items: center; gap: 15rpx; font-size: 38rpx; font-weight: 750; letter-spacing: 1rpx; }
+.name-star { font-size: 24rpx; color: #c7ac63; }
+.space-pet { width: 82rpx; height: 82rpx; margin-right: 4rpx; }
+.month-heading { display: flex; align-items: center; justify-content: space-between; margin: 24rpx 0 20rpx; }
+.month-name { font-size: 30rpx; font-weight: 700; }
+.month-dropdown { margin-left: 10rpx; color: #94a482; font-size: 26rpx; }
+.month-subtitle { display: block; margin-top: 4rpx; font-size: 18rpx; font-weight: 400; color: #a8ab96; }
+.month-actions { display: flex; align-items: center; gap: 22rpx; }
+.today-button { font-size: 20rpx; padding: 4rpx 13rpx; border: 2rpx solid #dce2ce; color: #8c9b7d; background: #fdfcf5; }
+.nav-button { font-size: 42rpx; line-height: 1; width: 30rpx; color: #8b987c; }
+.footer { display: flex; justify-content: center; align-items: center; gap: 14rpx; margin-top: 42rpx; font-size: 18rpx; color: #b4b8a1; letter-spacing: 2rpx; }
+.footer-pixel { width: 5rpx; height: 5rpx; background: #b9c2a5; }
+.unavailable { padding-top: 90rpx; }
+.anniversary-empty { width: 100%; margin-bottom: 24rpx; padding: 28rpx 18rpx; color: #8d9c7d; background: #f0f3e6; border: 2rpx dashed #d2dcc3; font-size: 23rpx; }
+.todo-mask { position: fixed; inset: 0; z-index: 20; background: rgba(53, 63, 43, .32); display: flex; align-items: flex-end; }
+.todo-sheet { box-sizing: border-box; width: 100%; padding: 30rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); background: #fbf7ee; border-top: 4rpx solid #d7dfc9; }
+.todo-sheet-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24rpx; }
+.todo-sheet-title { color: #59684e; font-size: 30rpx; font-weight: 700; }
+.todo-sheet-date { color: #9ca58f; font-size: 20rpx; margin-top: 8rpx; }
+.todo-close { margin: 0; padding: 8rpx; color: #8a957c; background: transparent; font-size: 23rpx; }
+.todo-close::after, .todo-save::after { border: 0; }
+.todo-input { box-sizing: border-box; width: 100%; height: 180rpx; padding: 22rpx; border: 2rpx solid #dce2cf; background: #fffdf7; color: #5d6a50; font-size: 27rpx; line-height: 1.7; }
+.todo-limit { margin: 12rpx 0 24rpx; color: #a5ac95; font-size: 19rpx; }
+.todo-error { color: #b97b6b; font-size: 23rpx; margin-bottom: 20rpx; }
+.todo-save { margin: 0; padding: 22rpx; color: #fffdf5; background: #4d715b; border-radius: 0; font-size: 26rpx; line-height: 1.4; }
