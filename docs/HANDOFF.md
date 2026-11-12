@@ -1,5 +1,7 @@
 # wechatmini 项目交接
 
+> 当前说明（2026-11-12）：仓库已首次提交并推送至 GitHub 私有仓库 `guanguan-s/wechatmini`，默认分支 `main`（原 `codex/mvp-foundation` 重命名），初始 commit `10b8b0a`。下方历史条目中「无 commit/push、大量 untracked」均为当时状态，不再适用；分支名 `codex/mvp-foundation` 仅存在于历史记录。
+
 > 当前说明（2026-11-10晚）：本节优先于下方历史；文字功能API已部署，开发测试内容已重置，照片继续关闭。
 
 ## 2026-11-10 空状态修复与干净验收起点
