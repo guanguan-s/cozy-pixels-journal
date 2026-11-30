@@ -1,3 +1,3 @@
 {
-  "permissions": { "openapi": ["security.msgSecCheck"] }
+  "permissions": { "openapi": ["security.msgSecCheck", "security.imgSecCheck"] }
 }

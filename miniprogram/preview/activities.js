@@ -51,7 +51,7 @@ function createActivityPreview(mode, seedEvents = []) {
       const next = {
         categoryId: category.id, title: text(input.title, 40, '名称', true), note: text(input.note, 500, '备注'),
         addressText: text(input.addressText, 120, '地址'), referenceUrl: text(input.referenceUrl, 500, '参考链接'),
-        cover: ['food', 'picnic', 'couple', 'diary', 'cat'].includes(input.cover) ? input.cover : 'couple',
+        cover: ['food', 'picnic', 'couple', 'diary', 'cat', 'coffee', 'ticket', 'camera', 'suitcase'].includes(input.cover) ? input.cover : 'couple',
       };
       if (next.referenceUrl && !/^https?:\/\/[^\s]+$/i.test(next.referenceUrl)) throw new Error('参考链接需以 https:// 或 http:// 开头');
       const index = cards.findIndex(card => card.id === input.id);
@@ -69,7 +69,7 @@ function createActivityPreview(mode, seedEvents = []) {
       const card = cards.find(item => item.id === id);
       if (!card) throw new Error('收藏不存在');
       formatDayHeading(date);
-      const event = { id: `event-${++sequence}`, date, collectionId: id, title: card.title, note: card.note, category: findCategory(card.categoryId).name, icon: card.cover };
+      const event = { id: `event-${++sequence}`, date, collectionId: id, title: card.title, note: card.note, category: findCategory(card.categoryId).name, icon: card.cover, addressText: card.addressText, referenceUrl: card.referenceUrl };
       events.push(event);
       return copy(event);
     },

@@ -9,7 +9,7 @@ export function parseContentTarget(query: Record<string, string | undefined>): C
 }
 export function contentShareCard(meta: ContentShareMeta | null): WechatMiniprogram.Page.ICustomShareContent {
   const fallback = { title: '我们的小日子', imageUrl: '/assets/pixel/cat.png', path: '/pages/shared-content/index' };
-  if (!businessAvailable() || meta?.canShare !== true || getSession()?.currentSpace?.id !== meta.spaceId || !['cat', 'couple', 'picnic', 'diary'].includes(meta.coverKey) || !parseContentTarget({ spaceId: meta.spaceId, kind: meta.kind, id: meta.targetId })) return fallback;
+  if (!businessAvailable() || meta?.canShare !== true || getSession()?.currentSpace?.id !== meta.spaceId || !['cat', 'couple', 'picnic', 'diary', 'house', 'flower', 'moon', 'stars', 'plant', 'clover', 'envelope'].includes(meta.coverKey) || !parseContentTarget({ spaceId: meta.spaceId, kind: meta.kind, id: meta.targetId })) return fallback;
   return { title: meta.kind === 'event' ? '和你分享一个小期待' : '和你分享这一天的小记', imageUrl: `/assets/pixel/${meta.coverKey}.png`, path: `/pages/shared-content/index?spaceId=${encodeURIComponent(meta.spaceId)}&kind=${meta.kind}&id=${encodeURIComponent(meta.targetId)}` };
 }
 export async function prepareContentShare(payload: Record<string, unknown>): Promise<ContentShareMeta> {

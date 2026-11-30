@@ -1,5 +1,18 @@
 {
-  "pages": ["pages/calendar/index", "pages/activities/index", "pages/us/index", "pages/activity-detail/index", "pages/activity-edit/index", "pages/diary/index", "pages/event-edit/index", "pages/cloud-check/index", "pages/onboarding/index", "pages/invite/index", "pages/space-settings/index", "pages/shared-content/index"],
+  "pages": [
+    "pages/calendar/index",
+    "pages/activities/index",
+    "pages/us/index",
+    "pages/activity-detail/index",
+    "pages/activity-edit/index",
+    "pages/diary/index",
+    "pages/event-edit/index",
+    "pages/cloud-check/index",
+    "pages/onboarding/index",
+    "pages/invite/index",
+    "pages/space-settings/index",
+    "pages/shared-content/index"
+  ],
   "window": {
     "navigationBarTitleText": "我们的小日子",
     "navigationBarBackgroundColor": "#faf7ee",
@@ -13,11 +26,30 @@
     "backgroundColor": "#fffdf7",
     "borderStyle": "white",
     "list": [
-      { "pagePath": "pages/calendar/index", "text": "日历", "iconPath": "assets/tabs/calendar.png", "selectedIconPath": "assets/tabs/calendar-active.png" },
-      { "pagePath": "pages/activities/index", "text": "活动", "iconPath": "assets/tabs/activities.png", "selectedIconPath": "assets/tabs/activities-active.png" },
-      { "pagePath": "pages/us/index", "text": "我们", "iconPath": "assets/tabs/us.png", "selectedIconPath": "assets/tabs/us-active.png" }
+      {
+        "pagePath": "pages/calendar/index",
+        "text": "日历",
+        "iconPath": "assets/tabs/calendar.png",
+        "selectedIconPath": "assets/tabs/calendar-active.png"
+      },
+      {
+        "pagePath": "pages/activities/index",
+        "text": "活动",
+        "iconPath": "assets/tabs/activities.png",
+        "selectedIconPath": "assets/tabs/activities-active.png"
+      },
+      {
+        "pagePath": "pages/us/index",
+        "text": "我们",
+        "iconPath": "assets/tabs/us.png",
+        "selectedIconPath": "assets/tabs/us-active.png"
+      }
     ]
   },
   "sitemapLocation": "sitemap.json",
-  "lazyCodeLoading": "requiredComponents"
+  "lazyCodeLoading": "requiredComponents",
+  "usingComponents": {
+    "pixel-loading": "/components/pixel-loading/index",
+    "profile-editor": "/components/profile-editor/index"
+  }
 }

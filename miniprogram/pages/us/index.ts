@@ -1,6 +1,8 @@
-import { ApiError, acknowledgeMutation, businessAvailable, errorText, loadErrorText } from '../../services/api';
-import type { Anniversary } from '../../services/api';
-import { clearSpace, contextEpoch, getSession, refreshSession } from '../../services/session';
+import { avatarSource, pendingProfile, saveProfile, spaceCovers } from '../../services/profile';
+import type { ProfileInput } from '../../services/profile';
+import { ApiError, callApi, acknowledgeMutation, completeMutation, mutationId, mutationPayload, businessAvailable, errorText, loadErrorText } from '../../services/api';
+import type { Anniversary, Member } from '../../services/api';
+import { applySpace, leaveSpace, spaceCache, clearSpace, contextEpoch, getSession, ensureSession } from '../../services/session';
 import { listAnniversaries, saveAnniversary, deleteAnniversary } from '../../services/anniversaries';
 import type { AppOptions } from '../../app';
 import type { AnniversaryDraft, PreviewAnniversary, PreviewSpace } from '../../preview/store';
@@ -8,9 +10,12 @@ import { anniversaryLabel, todayInShanghai } from '../../utils/date';
 import { runtime } from '../../config/runtime';
 import { developmentChecksAvailable } from '../../services/cloud-readiness';
 
+const ANNIVERSARY_COVERS = [{ key: 'cat', name: '猫猫' }, { key: 'couple', name: '我们' }, { key: 'picnic', name: '出游' }, { key: 'diary', name: '手账' }, { key: 'cake', name: '蛋糕' }, { key: 'gift', name: '礼物' }, { key: 'balloon', name: '气球' }, { key: 'bouquet', name: '花束' }];
+
 Page({
   data: {
     cloudMode: runtime.mode === 'cloud', anniversaryReady: false, cloudError: '', cloudLoading: false, cloudSpaceId: '', cloudItems: [] as Anniversary[], active: true, viewEpoch: 0, cloudBusy: false, dayAvailable: runtime.mode === 'preview',
+    spaceBusy: false, inviteBusy: false, leaveConfirming: false, spaceError: '', spaceVersion: 0, spacePayload: '', canInvite: false, members: [] as (Member & { isSelf: boolean; avatarSrc: string })[], profileEditing: false, profileUser: null as Member | null, profilePending: null as ProfileInput | null, spaceCovers, profileBusy: false, profileError: '',
     noSpace: false, available: false, today: '',
     showCloudCheck: developmentChecksAvailable(),
     space: { name: '', cover: 'cat', subtitle: '', memberNames: [] } as PreviewSpace,
@@ -18,34 +23,54 @@ Page({
     spaceEditing: false, spaceDirty: false, spaceForm: { name: '', cover: 'cat' },
     anniversaryBase: null as Anniversary | null, anniversaryEditing: false, anniversaryDirty: false,
     anniversaryForm: { id: '', name: '', date: '', note: '', cover: 'couple', tone: 'pink' } as AnniversaryDraft,
-    covers: [{ key: 'cat', name: '猫猫' }, { key: 'couple', name: '我们' }, { key: 'picnic', name: '出游' }, { key: 'diary', name: '手账' }],
+    covers: ANNIVERSARY_COVERS, coverGroups: [{ title: '我们的日子', items: ANNIVERSARY_COVERS.slice(0, 4) }, { title: '庆祝时刻', items: ANNIVERSARY_COVERS.slice(4) }],
   },
-  onHide() { this.setData({ active: false, cloudLoading: false, cloudBusy: false, viewEpoch: this.data.viewEpoch + 1 }); },
+  onHide() { this.setData({ active: false, spaceBusy: false, inviteBusy: false, leaveConfirming: false, cloudLoading: false, cloudBusy: false, viewEpoch: this.data.viewEpoch + 1 }); },
   onUnload() { this.onHide(); },
   onShow() {
-    this.setData({ active: true, viewEpoch: this.data.viewEpoch + 1 });
+    wx.hideShareMenu();
+    this.setData({ active: true, profileBusy: false, viewEpoch: this.data.viewEpoch + 1 });
     if (runtime.mode === 'cloud') return this.refreshCloud(); this.refresh(); },
-  onPullDownRefresh() { const result = this.refresh(); wx.stopPullDownRefresh(); return result; },
-  onSpaceManagement() { wx.navigateTo({ url: '/pages/space-settings/index' }); },
+  onPullDownRefresh() { const result = runtime.mode === 'cloud' ? this.refreshCloud(true) : this.refresh(); return Promise.resolve(result).finally(() => wx.stopPullDownRefresh()); },
+  onEditProfile(event: WechatMiniprogram.TouchEvent) {
+    if (!this.currentSpace() || this.data.spaceBusy || this.data.inviteBusy || this.data.profileBusy || this.data.spaceEditing || !event.currentTarget.dataset.self) return;
+    this.setData({ profileEditing: true, profileUser: getSession()?.user || null, profilePending: pendingProfile(), profileError: '' });
+  },
+  onCancelProfile() { if (!this.data.profileBusy && !pendingProfile()) this.setData({ profileEditing: false, profileError: '' }); },
+  async onProfileSubmit(event: WechatMiniprogram.CustomEvent<ProfileInput>) {
+    if (!this.currentSpace() || this.data.profileBusy || this.data.spaceBusy || this.data.inviteBusy) return;
+    const view = this.data.viewEpoch;
+    this.setData({ profileBusy: true, profileError: '' });
+    try {
+      const user = await saveProfile(event.detail, () => this.data.active && this.data.viewEpoch === view);
+      if (!user || !this.data.active || this.data.viewEpoch !== view) return;
+      const session = getSession();
+      this.setData({ profileEditing: false, profilePending: null, profileUser: user, 'space.subtitle': (session?.currentSpace?.members || []).map(member => member.displayName).join(' · '), 'space.memberNames': (session?.currentSpace?.members || []).map(member => member.displayName), members: (session?.currentSpace?.members || []).map(member => ({ ...member, isSelf: member.id === user.id, avatarSrc: avatarSource(member) })) });
+      wx.showToast({ title: '资料已更新', icon: 'none' });
+    } catch (error) { if (this.data.active && this.data.viewEpoch === view) this.setData({ profileError: errorText(error), profilePending: pendingProfile() }); }
+    finally { if (this.data.active && this.data.viewEpoch === view) this.setData({ profileBusy: false }); }
+  },
+  onSpaceManagement() { if (getSession()?.currentSpace) return this.refreshCloud(true); wx.navigateTo({ url: '/pages/onboarding/index' }); },
   onCloudCheck() { if (developmentChecksAvailable()) wx.navigateTo({ url: '/pages/cloud-check/index' }); },
   currentCloud(view: number, epoch: number, spaceId: string): boolean { return this.data.active && this.data.viewEpoch === view && contextEpoch() === epoch && getSession()?.currentSpace?.id === spaceId && this.data.cloudSpaceId === spaceId; },
-  clearCloud() { this.setData({ available: false, cloudSpaceId: '', cloudItems: [], anniversaries: [], anniversaryBase: null, space: { name: '', cover: 'cat', subtitle: '', memberNames: [] }, anniversaryEditing: false, anniversaryDirty: false, anniversaryForm: { id: '', name: '', date: '', note: '', cover: 'couple', tone: 'pink' }, }); },
-  async refreshCloud() {
+  clearCloud() { this.setData({ anniversaryReady: false, spaceEditing: false, spaceDirty: false, spacePayload: '', spaceError: '', spaceBusy: false, inviteBusy: false, leaveConfirming: false, available: false, canInvite: false, members: [], profileEditing: false, profileUser: null, profilePending: null, cloudSpaceId: '', cloudItems: [], anniversaries: [], anniversaryBase: null, space: { name: '', cover: 'cat', subtitle: '', memberNames: [] }, anniversaryEditing: false, anniversaryDirty: false, anniversaryForm: { id: '', name: '', date: '', note: '', cover: 'couple', tone: 'pink' }, }); },
+  async refreshCloud(force = false) {
     if (!this.data.active) return;
-    const view = this.data.viewEpoch + 1; this.setData({ viewEpoch: view, cloudLoading: true, noSpace: false, anniversaryReady: false, anniversaries: [], cloudItems: [], cloudError: '' });
+    const view = this.data.viewEpoch + 1; this.setData({ viewEpoch: view, cloudLoading: true, noSpace: false, cloudError: '' });
     if (!businessAvailable()) { this.clearCloud(); this.setData({ cloudLoading: false, cloudError: '双人空间还在准备中，请稍后再来。' }); return; }
     const known = getSession()?.currentSpace?.id;
     if (this.data.cloudSpaceId && known !== this.data.cloudSpaceId) this.clearCloud();
     try {
-      const session = await refreshSession();
+      const session = await ensureSession(force);
       if (!this.data.active || this.data.viewEpoch !== view) return;
       const space = session?.currentSpace;
       if (!space) { this.clearCloud(); this.setData({ noSpace: true, cloudError: '' }); return; }
       if (this.data.cloudSpaceId !== space.id) this.clearCloud();
       const epoch = contextEpoch();
+      this.setData({ profileUser: session.user ? { ...session.user } : null, profilePending: pendingProfile() });
       const today = todayInShanghai(Date.now());
-      this.setData({ cloudSpaceId: space.id, today, space: { name: space.name, cover: space.coverKey, subtitle: space.members.map(member => member.displayName).join(' · '), memberNames: space.members.map(member => member.displayName) },  });
-      const items = await listAnniversaries(space.id);
+      this.setData({ available: true, canInvite: space.canInvite, members: space.members.map(member => ({ ...member, isSelf: member.id === session.user?.id, avatarSrc: avatarSource(member) })), cloudSpaceId: space.id, today, space: { name: space.name, cover: space.coverKey, subtitle: space.members.map(member => member.displayName === '空间成员' ? (member.id === session.user?.id ? '我' : '另一位成员') : member.displayName).join(' · '), memberNames: space.members.map(member => member.displayName) },  });
+      const items = await listAnniversaries(space.id, !force);
       if (!this.currentCloud(view, epoch, space.id)) return;
       this.setData({ available: true, anniversaryReady: true, cloudItems: items, anniversaries: items.map(item => ({ ...item, label: anniversaryLabel(item.date, today) })), cloudError: '' });
     } catch (error) {
@@ -62,15 +87,67 @@ Page({
     const today = todayInShanghai(Date.now());
     this.setData({ available: true, today, space: store.getSpace(), anniversaries: store.getAnniversaries().map(item => ({ ...item, label: anniversaryLabel(item.date, today) })) });
   },
+  currentSpace() { return this.data.active && this.data.available && getSession()?.currentSpace?.id === this.data.cloudSpaceId ? getSession()?.currentSpace : null; },
+  async saveCloudSpace() {
+    const space = this.currentSpace(); if (!space || !this.data.spaceEditing || this.data.spaceBusy || this.data.profileBusy || this.data.inviteBusy) return;
+    const epoch = contextEpoch(), view = this.data.viewEpoch;
+    const payload = this.data.spacePayload ? JSON.parse(this.data.spacePayload) : mutationPayload('space.update', { spaceId: space.id, name: this.data.spaceForm.name, coverKey: this.data.spaceForm.cover, expectedVersion: this.data.spaceVersion });
+    this.setData({ spaceBusy: true, spaceError: '', spacePayload: JSON.stringify(payload) }); let requestId = '';
+    try {
+      requestId = await mutationId('space.update', payload); if (!this.currentCloud(view, epoch, space.id)) return;
+      const result = await callApi('space.update', payload, requestId);
+      if (!this.currentCloud(view, epoch, space.id) || !applySpace(result.space, epoch)) return;
+      completeMutation('space.update', requestId);
+      this.setData({ space: { name: result.space.name, cover: result.space.coverKey, subtitle: result.space.members.map(member => member.displayName).join(' · '), memberNames: result.space.members.map(member => member.displayName) }, canInvite: result.space.canInvite, members: result.space.members.map(member => ({ ...member, isSelf: member.id === getSession()?.user?.id, avatarSrc: avatarSource(member) })), spaceVersion: result.space.version, spaceEditing: false, spaceDirty: false, spacePayload: '' });
+      wx.showToast({ title: '资料已保存', icon: 'none' });
+    } catch (error) {
+      const rejected = error instanceof ApiError && !error.uncertain && error.code !== 'PENDING_CHANGED'; if (rejected) completeMutation('space.update', requestId);
+      if (this.data.active && this.data.viewEpoch === view) this.setData({ spaceError: errorText(error), ...(rejected ? { spacePayload: '' } : {}) });
+    } finally { if (this.data.active && this.data.viewEpoch === view) this.setData({ spaceBusy: false }); }
+  },
+  async prepareInvitation(): Promise<{ token: string; expiresAt: number } | null> {
+    const space = this.currentSpace(); if (!space?.canInvite || this.data.spaceBusy || this.data.profileBusy || this.data.inviteBusy) return null;
+    const cached = spaceCache[space.id]?.invitation as { token: string; expiresAt: number } | undefined;
+    if (cached && cached.expiresAt > Date.now()) return cached;
+    const epoch = contextEpoch(), view = this.data.viewEpoch, payload = { spaceId: space.id }; let requestId = '';
+    this.setData({ inviteBusy: true, spaceError: '' });
+    try {
+      requestId = await mutationId('space.invite', payload);
+      if (epoch !== contextEpoch() || getSession()?.currentSpace?.id !== space.id || !getSession()?.currentSpace?.canInvite) return null;
+      const result = await callApi('space.invite', payload, requestId); completeMutation('space.invite', requestId);
+      if (epoch !== contextEpoch() || getSession()?.currentSpace?.id !== space.id || !getSession()?.currentSpace?.canInvite || result.expiresAt <= Date.now()) return null;
+      spaceCache[space.id] ||= {}; spaceCache[space.id].invitation = result; return result;
+    } catch (error) {
+      if (error instanceof ApiError && !error.uncertain && error.code !== 'PENDING_CHANGED') completeMutation('space.invite', requestId);
+      if (this.data.active && this.data.viewEpoch === view) this.setData({ spaceError: errorText(error) }); return null;
+    } finally { if (this.data.active && this.data.viewEpoch === view) this.setData({ inviteBusy: false }); }
+  },
+  onShareAppMessage(): WechatMiniprogram.Page.IAsyncCustomShareContent {
+    const name = getSession()?.user?.displayName;
+    const fallback = { title: name && name !== '空间成员' ? `${name} 邀请你一起记录生活` : '邀请你一起记录我们的小日子', imageUrl: '/assets/pixel/couple.png', path: '/pages/invite/index' };
+    const space = this.currentSpace(), epoch = contextEpoch();
+    return { ...fallback, promise: this.prepareInvitation().then((invitation: { token: string; expiresAt: number } | null) => invitation && epoch === contextEpoch() && getSession()?.currentSpace?.id === space?.id && getSession()?.currentSpace?.canInvite ? { ...fallback, path: `/pages/invite/index?token=${encodeURIComponent(invitation.token)}` } : fallback) };
+  },
+  onLeaveSpace() {
+    const space = this.currentSpace(); if (!space || this.data.spaceBusy || this.data.profileBusy || this.data.inviteBusy || this.data.leaveConfirming) return;
+    const view = this.data.viewEpoch, epoch = contextEpoch(); this.setData({ leaveConfirming: true });
+    wx.showModal({ title: '确认退出这个空间？', content: '退出后失去当前空间访问权限，另一位成员可继续使用；最后一人退出后关闭，30天后清理。曾配对的空间不能再邀请新人。', confirmText: '确认退出', success: async result => {
+      if (!this.currentCloud(view, epoch, space.id)) return; this.setData({ leaveConfirming: false }); if (!result.confirm) return;
+      this.setData({ spaceBusy: true, spaceError: '' });
+      try { const requestId = await mutationId('space.leave', { spaceId: space.id }); if (!this.currentCloud(view, epoch, space.id)) return; const status = await leaveSpace(space.id, requestId); if (!this.data.active || this.data.viewEpoch !== view) return; if (status === 'left') { this.clearCloud(); await this.refreshCloud(true); } else this.setData({ spaceError: status === 'unknown' ? '暂时无法确认退出结果，请重试确认。' : '仍在当前空间，可以重试退出。' }); }
+      catch (error) { if (this.data.active && this.data.viewEpoch === view) this.setData({ spaceError: errorText(error) }); }
+      finally { if (this.data.active && this.data.viewEpoch === view) this.setData({ spaceBusy: false }); }
+    }, fail: () => { if (this.data.active && this.data.viewEpoch === view) this.setData({ leaveConfirming: false }); } });
+  },
   onEditSpace() {
-    if (runtime.mode === 'cloud') { this.onSpaceManagement(); return; }
+    if (runtime.mode === 'cloud') { const space = this.currentSpace(); if (!space || this.data.spaceBusy || this.data.inviteBusy || this.data.profileBusy || this.data.spaceEditing || this.data.profileEditing) return; this.setData({ spaceEditing: true, spaceVersion: space.version, spaceDirty: false, spaceError: '', spaceForm: { name: space.name, cover: space.coverKey } }); return; }
     if (this.data.spaceEditing) return;
     this.setData({ spaceEditing: true, spaceDirty: false, spaceForm: { name: this.data.space.name, cover: this.data.space.cover } });
   },
-  onSpaceInput(event: WechatMiniprogram.CustomEvent<{ value: string }>) { this.setData({ 'spaceForm.name': event.detail.value, spaceDirty: true }); },
-  onSpaceCover(event: WechatMiniprogram.TouchEvent) { this.setData({ 'spaceForm.cover': event.currentTarget.dataset.key, spaceDirty: true }); },
+  onSpaceInput(event: WechatMiniprogram.CustomEvent<{ value: string }>) { if (this.data.spaceBusy || this.data.spacePayload) return; this.setData({ 'spaceForm.name': event.detail.value, spaceDirty: true }); },
+  onSpaceCover(event: WechatMiniprogram.TouchEvent) { if (this.data.spaceBusy || this.data.spacePayload) return; this.setData({ 'spaceForm.cover': event.currentTarget.dataset.key, spaceDirty: true }); },
   onSaveSpace() {
-    if (runtime.mode === 'cloud') return;
+    if (runtime.mode === 'cloud') return this.saveCloudSpace();
     if (!this.data.spaceEditing) return;
     const store = getApp<AppOptions>().globalData.previewStore;
     if (!store) { wx.showToast({ title: '暂时无法保留修改', icon: 'none' }); return; }
@@ -81,6 +158,8 @@ Page({
     } catch (error) { wx.showToast({ title: (error as Error).message, icon: 'none' }); }
   },
   onCancelSpace() {
+    if (this.data.spaceBusy) return;
+    if (this.data.spacePayload) { wx.showToast({ title: '请先重试确认上次保存', icon: 'none' }); return; }
     if (!this.data.spaceDirty) { this.setData({ spaceEditing: false }); return; }
     wx.showModal({ title: '放弃这次资料修改？', content: '未提交的空间名称和封面会被清除。', confirmText: '放弃修改', success: result => {
       if (result.confirm) this.setData({ spaceEditing: false, spaceDirty: false });

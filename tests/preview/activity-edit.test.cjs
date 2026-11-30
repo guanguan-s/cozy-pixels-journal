@@ -12,7 +12,7 @@ function setup() {
   const alerts = [];
   let definition;
   const source = stripTypeScriptTypes(readFileSync(resolve(__dirname, '../../miniprogram/pages/activity-edit/index.ts'), 'utf8')).replace(/^import .*?;\s*$/gm,'');
-  runInNewContext(source, { runtime: {mode:'preview'}, Page: value => { definition = value; }, getApp: () => app, wx: {
+  runInNewContext(source, { ...require('../../miniprogram/utils/reference'), runtime: {mode:'preview'}, Page: value => { definition = value; }, getApp: () => app, wx: {
     navigateBack: options => { navigations.push(options); }, showToast: options => { alerts.push(options.title); },
     setNavigationBarTitle() {}, enableAlertBeforeUnload() {}, disableAlertBeforeUnload() {},
   } });
@@ -51,23 +51,17 @@ test('navigation failure unlocks the saved form and retry does not create a seco
   assert.equal(h.app.globalData.previewStore.activities.listCollections().filter(item => item.title === '导航失败重试').length, 1);
 });
 
-test('unsubmitted form survives reopening within the session, and successful submit clears the draft', () => {
-  const h = setup(); const first = h.open({ categoryId: 'travel' });
-  input(first, 'title', '还没有写完的旅行'); input(first, 'note', '带上相机');
-  const reopened = h.open();
-  assert.equal(reopened.data.form.title, '还没有写完的旅行');
-  assert.equal(reopened.data.form.note, '带上相机');
-  assert.equal(reopened.data.form.categoryId, 'travel');
-  reopened.onSave();
-  assert.equal(h.app.globalData.activityDrafts.new, undefined);
+test('unsubmitted form is discarded when reopened', () => {
+  const h=setup(), first=h.open({categoryId:'travel'});input(first,'title','未保存');input(first,'note','带上相机');
+  const reopened=h.open();assert.equal(reopened.data.form.title,'');assert.equal(reopened.data.form.note,'');assert.equal(h.app.globalData.activityDrafts.new,undefined);
 });
 
-test('validation failure preserves the form and draft without creating a collection', () => {
+test('validation failure preserves current input without creating a collection or draft', () => {
   const h = setup(); const page = h.open();
   input(page, 'note', '暂时没有标题'); page.onSave();
   assert.equal(page.data.saving, false);
   assert.equal(page.data.form.note, '暂时没有标题');
-  assert.equal(h.app.globalData.activityDrafts.new.note, '暂时没有标题');
+  assert.equal(h.app.globalData.activityDrafts.new, undefined);
   assert.equal(h.app.globalData.previewStore.activities.listCollections().length, 4);
   assert.equal(h.navigations.length, 0);
 });

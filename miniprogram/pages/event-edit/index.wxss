@@ -18,3 +18,9 @@
 .event-error { color: #b67765; font-size: 23rpx; margin-top: 24rpx; }
 .event-empty { padding-top: 90rpx; text-align: center; }
 .event-empty-art { width: 100rpx; height: 120rpx; margin-bottom: 32rpx; }
+
+.event-share { margin-top: 24rpx; }
+
+.event-reference { padding: 28rpx; margin-bottom: 24rpx; color: var(--ink); font-size: 26rpx; }
+.event-reference-url { display: block; overflow-wrap: anywhere; }
+.event-reference .quiet-button { margin-top: 20rpx; }

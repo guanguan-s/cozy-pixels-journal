@@ -11,7 +11,7 @@ button::after { border: 0; }
 .section-title { font-size: 30rpx; font-weight: 650; }
 .tiny-label { color: var(--muted); font-size: 21rpx; letter-spacing: 2rpx; }
 .pixel-card { border: 2rpx solid var(--line); background: var(--card); box-shadow: 4rpx 4rpx 0 #e7e9db; }
-.quiet-button { color: var(--green); font-size: 23rpx; padding: 8rpx 16rpx; border: 2rpx solid #d7decb; background: #fffdf7; }
+.quiet-button { display: flex; align-items: center; justify-content: center; min-height: 88rpx; color: var(--green); font-size: 26rpx; line-height: 1.5; padding: 22rpx 28rpx; border: 2rpx solid #d7decb; background: #fffdf7; }
 .pixel-plus { display: flex; align-items: center; justify-content: center; width: 68rpx; height: 68rpx; color: #fffdf7; background: var(--green); box-shadow: 4rpx 4rpx 0 #cad2bc; font-size: 40rpx; }
 .muted { color: var(--muted); }
 

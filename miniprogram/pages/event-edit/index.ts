@@ -1,7 +1,7 @@
 import { contentShareCard, prepareContentShare } from '../../services/content-share';
 import { runtime } from '../../config/runtime';
 import { ApiError, acknowledgeMutation, errorText, loadErrorText } from '../../services/api';
-import type { CloudEvent, CloudCollection, ContentShareMeta } from '../../services/api';
+import type { CloudEvent, ContentShareMeta } from '../../services/api';
 import { activityContext, currentActivity, getActivity, mutateActivity } from '../../services/activities';
 import { spaceCache } from '../../services/session';
 import type { AppOptions } from '../../app';
@@ -11,10 +11,10 @@ import { formatDayHeading, todayInShanghai } from '../../utils/date';
 Page({
   data: {
     cloudMode: runtime.mode === 'cloud', active: true, retrying: false, pendingPayload: '', viewEpoch: 0, cloudSpaceId: '', cloudEpoch: 0, expectedVersion: 0, loading: false, queryId: '', queryDate: '',
-    shareMeta: null as ContentShareMeta | null, shareError: '', shareDirty: false, showSavedActions: false,
+    shareMeta: null as ContentShareMeta | null, shareError: '', shareDirty: false,
     available: false, missing: false, saving: false, error: '',
     form: { date: '', title: '', note: '' } as EventDraft,
-    sourceId: '', sourceTitle: '', sourceRemoved: false,
+    sourceId: '', sourceTitle: '', sourceRemoved: false, addressText: '', referenceUrl: '',
   },
   onLoad(query: Record<string, string | undefined>) {
     wx.hideShareMenu();
@@ -24,21 +24,19 @@ Page({
     const id = query.id || '';
     const existing = id ? store.activities.getEvent(id) : null;
     if (id && !existing) { delete app.globalData.eventDrafts[id]; this.setData({ missing: true }); return; }
-    const draft = app.globalData.eventDrafts[id || 'new'];
-    const form = draft || (existing ? { id: existing.id, date: existing.date, title: existing.title, note: existing.note } : { date: query.date || todayInShanghai(Date.now()), title: '', note: '' });
+    const form = (existing ? { id: existing.id, date: existing.date, title: existing.title, note: existing.note } : { date: query.date || todayInShanghai(Date.now()), title: '', note: '' });
     try { formatDayHeading(form.date); }
     catch { this.setData({ missing: true, error: '日期无效，请从日历重新打开' }); return; }
     this.setData({ available: true, form: id ? { ...form, id } : { ...form } });
     this.refreshSource();
-    if (draft) wx.showToast({ title: '已恢复本次运行的草稿', icon: 'none' });
   },
   onHide() { if (runtime.mode === 'cloud') this.setData({ shareMeta: null, active: false, loading: false, saving: false, viewEpoch: this.data.viewEpoch + 1 }); wx.hideShareMenu(); },
   onUnload() { this.onHide(); },
-  clearCloudEditor() { this.setData({ shareMeta: null, shareError: '', showSavedActions: false, available: false, saving: false, retrying: false, pendingPayload: '', form: { date: '', title: '', note: '' } , sourceId: '', sourceTitle: '', sourceRemoved: false }); },
+  clearCloudEditor() { this.setData({ shareMeta: null, shareError: '', available: false, saving: false, retrying: false, pendingPayload: '', form: { date: '', title: '', note: '' } , sourceId: '', sourceTitle: '', sourceRemoved: false, addressText: '', referenceUrl: '' }); },
   onReloadCloud() {
     if (runtime.mode !== 'cloud' || this.data.saving || this.data.retrying) return;
     const view = this.data.viewEpoch, spaceId = this.data.cloudSpaceId, epoch = this.data.cloudEpoch;
-    wx.showModal({ title: '放弃草稿并载入最新内容？', content: '未提交的修改会丢弃，请先确认。', confirmText: '载入最新', success: async result => {
+    wx.showModal({ title: '放弃修改并载入最新内容？', content: '未提交的修改会丢弃，请先确认。', confirmText: '载入最新', success: async result => {
       if (!result.confirm || !this.data.active || this.data.viewEpoch !== view || !currentActivity(spaceId, epoch)) return;
       const drafts = spaceCache[spaceId]?.drafts; if (drafts) delete drafts[`event:${(this.data.form.id || 'new')}`];
       return this.loadCloud();
@@ -49,13 +47,13 @@ Page({
     try {
       const { spaceId, epoch, cache } = await activityContext();
       const item = this.data.queryId ? await getActivity('event.get', spaceId, this.data.queryId) as CloudEvent | null : null;
-      const source = item?.collectionId ? await getActivity('collection.get', spaceId, item.collectionId) as CloudCollection | null : null;
       if (!this.data.active || this.data.viewEpoch !== view || !currentActivity(spaceId, epoch)) return;
       const raw = cache.drafts?.[`event:${this.data.queryId || 'new'}`];
-      const draft = raw ? JSON.parse(raw) as { form: EventDraft; expectedVersion: number; pendingPayload?: string } : null;
+      const pending = raw ? JSON.parse(raw) as { pendingPayload?: string } : null;
+      const draft = pending?.pendingPayload ? JSON.parse(raw as string) as { form: EventDraft; expectedVersion: number; pendingPayload?: string } : null;
       const form = draft?.form || (item ? { id: item.id, date: item.date, title: item.title, note: item.note } : { date: this.data.queryDate || todayInShanghai(Date.now()), title: '', note: '' });
       formatDayHeading(form.date);
-      this.setData({ shareDirty: !!draft, showSavedActions: false, pendingPayload: draft?.pendingPayload || '', retrying: !!draft?.pendingPayload, available: true, missing: !!this.data.queryId && !item, cloudSpaceId: spaceId, cloudEpoch: epoch, form, expectedVersion: draft?.expectedVersion || item?.version || 0, sourceId: item?.collectionId || '', sourceTitle: source?.title || '', sourceRemoved: !!item?.collectionId && !source });
+      this.setData({ shareDirty: !!draft, pendingPayload: draft?.pendingPayload || '', retrying: !!draft?.pendingPayload, available: true, missing: !!this.data.queryId && !item, cloudSpaceId: spaceId, cloudEpoch: epoch, form, expectedVersion: draft?.expectedVersion || item?.version || 0, sourceId: item?.collectionId || '', sourceTitle: '', sourceRemoved: false, addressText: item?.addressText || '', referenceUrl: item?.referenceUrl || '' });
       this.setData({ loading: false });
       if (item && !draft) await this.prepareShare();
     } catch (error) { if (this.data.active && this.data.viewEpoch === view) { if (this.data.cloudSpaceId && !currentActivity(this.data.cloudSpaceId, this.data.cloudEpoch)) this.clearCloudEditor(); this.setData({ error: loadErrorText(error, '活动') }); } }
@@ -64,7 +62,7 @@ Page({
   async saveCloud() {
     const { cloudSpaceId: spaceId, cloudEpoch: epoch, viewEpoch: view } = this.data;
     if (!this.data.active || !this.data.available || this.data.missing || this.data.saving || !currentActivity(spaceId, epoch)) return;
-    const form = this.data.form, oldKey = form.id || 'new', created = !form.id;
+    const form = this.data.form, oldKey = form.id || 'new';
     const payload = this.data.pendingPayload ? JSON.parse(this.data.pendingPayload) as Record<string, unknown> : { spaceId, title: form.title.trim(), note: form.note, date: form.date, ...(form.id ? { id: form.id, expectedVersion: this.data.expectedVersion } : {}) };
     this.setData({ pendingPayload: JSON.stringify(payload), retrying: true }); this.keepDraft(); this.setData({ saving: true, error: '' });
     try {
@@ -74,7 +72,7 @@ Page({
       acknowledgeMutation('event.save', payload);
       this.setData({ shareDirty: false, shareMeta: null, retrying: false, pendingPayload: '', form: { id: item.id, title: item.title, date: item.date, note: item.note }, expectedVersion: item.version, queryId: item.id });
       wx.disableAlertBeforeUnload(); getApp<AppOptions>().globalData.pendingCalendarDate = item.date;
-      if (created) { this.setData({ showSavedActions: true, saving: false }); await this.prepareShare(); return; }
+      wx.showToast({ title: '已加入日历', icon: 'none' });
       wx.navigateBack({ fail: () => { if (this.data.active && this.data.viewEpoch === view) this.setData({ saving: false, error: '已保存，可重试返回。' }); } });
     } catch (error) {
       if (!this.data.active || this.data.viewEpoch !== view) return;
@@ -111,17 +109,15 @@ Page({
     if (this.data.form.id && !event) { this.setData({ missing: true }); return; }
     const sourceId = event?.collectionId || '';
     const source = sourceId ? store.activities.getCollection(sourceId) : null;
-    this.setData({ sourceId, sourceTitle: source?.title || '', sourceRemoved: !!sourceId && !source });
+    this.setData({ sourceId, sourceTitle: source?.title || '', sourceRemoved: !!sourceId && !source, addressText: event?.addressText ?? source?.addressText ?? '', referenceUrl: event?.referenceUrl ?? source?.referenceUrl ?? '' });
   },
   keepDraft() {
-    if (runtime.mode === 'cloud') {
-      if (!currentActivity(this.data.cloudSpaceId, this.data.cloudEpoch)) return;
-      const cache = spaceCache[this.data.cloudSpaceId];
-      if (cache) { cache.drafts = cache.drafts || {}; cache.drafts[`event:${this.data.form.id || 'new'}`] = JSON.stringify({ form: this.data.form, expectedVersion: this.data.expectedVersion, pendingPayload: this.data.pendingPayload }); }
-      wx.enableAlertBeforeUnload({ message: '未提交内容仅保留本次运行，重启后清空。' }); return;
-    }
-    getApp<AppOptions>().globalData.eventDrafts[this.data.form.id || 'new'] = { ...this.data.form };
-    wx.enableAlertBeforeUnload({ message: '未提交活动会保留在本次运行中，重启后清空。' });
+    if (runtime.mode !== 'cloud' || !currentActivity(this.data.cloudSpaceId, this.data.cloudEpoch)) return;
+    const cache = spaceCache[this.data.cloudSpaceId]; if (!cache) return;
+    cache.drafts = cache.drafts || {};
+    const key = `event:${this.data.form.id || 'new'}`;
+    if (!this.data.pendingPayload) { delete cache.drafts[key]; return; }
+    cache.drafts[key] = JSON.stringify({ form: this.data.form, expectedVersion: this.data.expectedVersion, pendingPayload: this.data.pendingPayload });
   },
   onInput(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
     if (this.data.saving || this.data.retrying) return;
@@ -174,10 +170,13 @@ Page({
       this.setData({ shareMeta: meta }); if (meta.canShare) wx.showShareMenu({ menus: ['shareAppMessage'] });
     } catch (error) { if (this.data.active && this.data.viewEpoch === view) this.setData({ shareError: '内容已保存，分享暂不可用，可重试。' }); }
   },
-  onContinueEditing() { this.setData({ showSavedActions: false }); },
   onShareAppMessage() {
     const meta = this.data.active && this.data.available && !this.data.missing && !this.data.loading && !this.data.saving && !this.data.retrying && !this.data.shareDirty && currentActivity(this.data.cloudSpaceId, this.data.cloudEpoch) && this.data.shareMeta?.targetId === this.data.form.id ? this.data.shareMeta : null;
     return contentShareCard(meta);
+  },
+  onCopyReference() {
+    if (!this.data.referenceUrl) return;
+    wx.setClipboardData({ data: this.data.referenceUrl, success: () => wx.showToast({ title: '链接已复制，请粘贴到浏览器打开', icon: 'none', duration: 3000 }), fail: () => wx.showToast({ title: '复制失败，请长按链接复制', icon: 'none' }) });
   },
   onOpenSource() {
     if (runtime.mode === 'cloud') { if (this.data.sourceId && !this.data.sourceRemoved) wx.navigateTo({ url: `/pages/activity-detail/index?id=${encodeURIComponent(this.data.sourceId)}` }); return; }

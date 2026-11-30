@@ -1,7 +1,9 @@
 <view class="page space-page"><view class="page-title">双人空间邀请</view>
-  <view wx:if="{{!available}}" class="pixel-card space-panel">双人空间还在准备中，开放后再一起记录。</view>
-  <view wx:elif="{{joined}}" class="pixel-card space-panel"><view>已加入空间</view><button class="quiet-button" bindtap="onManage">查看空间</button></view>
-  <view wx:elif="{{token}}" class="pixel-card space-panel"><view>有人邀请你一起记录生活</view><view class="page-subtitle">确认后将共享空间内容。已有空间不能直接加入；邀请仅在生成后 24 小时内有效。</view><button class="quiet-button" bindtap="onAccept" loading="{{busy}}" disabled="{{busy || confirming}}">确认加入</button></view>
+  <view wx:if="{{!available}}" class="pixel-card space-panel">双人空间还在准备中，请稍后再来。</view>
+  <pixel-loading wx:elif="{{loading && !joined}}" label="正在确认邀请" />
+  <view wx:elif="{{existingSpace}}" class="pixel-card space-panel"><view class="joined-title">{{alreadyMember ? '你已经加入这个小窝啦' : '你已经有一个小窝啦'}}</view><view class="page-subtitle">{{alreadyMember ? '无需重复加入，直接进入就好。' : '当前不能再加入其他空间，可以先查看自己的小窝。'}}</view><button class="quiet-button" bindtap="onManage">{{alreadyMember ? '进入小窝' : '查看我的小窝'}}</button></view>
+  <view wx:elif="{{joined}}" class="space-panel"><view class="joined-title">已经加入小窝啦</view><view class="page-subtitle">选个头像，告诉 TA 怎么称呼你。</view><profile-editor user="{{profileUser}}" pending="{{profilePending}}" busy="{{profileBusy}}" error="{{profileError}}" save-label="保存并进入小窝" bind:submit="onProfileSubmit" /><button wx:if="{{!profilePending}}" class="later-button" bindtap="onManage" disabled="{{profileBusy}}">稍后填写，先进入小窝</button></view>
+  <view wx:elif="{{token}}" class="pixel-card space-panel"><view class="invitation-title">{{inviterName || '对方'}}邀请你一起记录生活</view><view class="page-subtitle">确认后将共享空间内容。已有空间不能直接加入；邀请仅在生成后 24 小时内有效。</view><button class="quiet-button" bindtap="onAccept" disabled="{{busy || confirming || !invitationValid && !pendingRequestId}}"><pixel-loading wx:if="{{busy}}" compact="{{true}}" label="正在加入" /><text wx:else>{{pendingRequestId ? '重试确认加入' : '确认加入'}}</text></button><button wx:if="{{!invitationValid && !pendingRequestId}}" class="quiet-button" bindtap="onShow">重新确认邀请</button></view>
   <view wx:else class="space-panel">邀请链接不完整，请对方重新分享。</view>
-  <view class="space-error" wx:if="{{error}}">{{error}}</view>
+  <view wx:if="{{error}}" class="space-error">{{error}}</view>
 </view>

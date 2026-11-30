@@ -1,22 +1,23 @@
 import { ApiError, callApi, completeMutation, mutationId, mutationPayload, businessAvailable } from './api';
 import type { CloudCategory, CloudCollection, CloudEvent, CloudTodo } from './api';
-import { clearSpace, contextEpoch, getSession, refreshSession, spaceCache } from './session';
+import { clearSpace, contextEpoch, getSession, ensureSession, spaceCache } from './session';
 type ListAction = 'category.list' | 'collection.list' | 'event.list' | 'todo.list';
 export type ActivityMutation = 'category.save' | 'category.delete' | 'collection.save' | 'collection.delete' | 'collection.schedule' | 'event.save' | 'event.delete' | 'todo.save' | 'todo.complete' | 'todo.delete';
 type Item = CloudCategory | CloudCollection | CloudEvent | CloudTodo;
-interface Paging { items: Item[]; cursor: string | null; seen: string[]; epoch: number; complete: boolean; inFlight?: Promise<Item[]> }
-export async function activityContext() {
+interface Paging { items: Item[]; cursor: string | null; seen: string[]; epoch: number; complete: boolean; updatedAt?: number; inFlight?: Promise<Item[]> }
+export async function activityContext(force = false) {
   if (!businessAvailable()) throw new ApiError('UNAVAILABLE');
-  const session = await refreshSession();
+  const session = await ensureSession(force);
   if (!session?.currentSpace) throw new ApiError('FORBIDDEN');
   const spaceId = session.currentSpace.id;
   const cache = spaceCache[spaceId] || (spaceCache[spaceId] = {});
   return { spaceId, epoch: contextEpoch(), cache };
 }
 export function currentActivity(spaceId: string, epoch: number): boolean { return getSession()?.currentSpace?.id === spaceId && contextEpoch() === epoch; }
-async function list(action: ListAction, spaceId: string, month = ''): Promise<Item[]> {
+async function list(action: ListAction, spaceId: string, month = '', reuse = false): Promise<Item[]> {
   const epoch = contextEpoch(), cache = spaceCache[spaceId] || (spaceCache[spaceId] = {}), key = `activity:${action}:${month}`;
   let state = cache[key] as Paging | undefined;
+  if (reuse && state?.complete && state.epoch === epoch && Date.now() - (state.updatedAt || 0) < 10000) return state.items.slice();
   if (!state || state.epoch !== epoch || state.complete) { state = { items: [], cursor: null, seen: [], epoch, complete: false }; cache[key] = state; }
   if (state.inFlight) return state.inFlight;
   const current = state;
@@ -31,7 +32,7 @@ async function list(action: ListAction, spaceId: string, month = ''): Promise<It
         current.items = current.items.concat(result.items); current.cursor = result.nextCursor;
         if (current.cursor) current.seen.push(current.cursor);
       } while (current.cursor);
-      current.complete = true; return current.items.slice();
+      current.updatedAt = Date.now(); current.complete = true; return current.items.slice();
     } catch (error) {
       if (error instanceof ApiError && ['CONFLICT', 'PROTOCOL'].includes(error.code) && cache[key] === current) delete cache[key];
       if (error instanceof ApiError && error.code === 'FORBIDDEN') clearSpace(spaceId);
@@ -40,10 +41,10 @@ async function list(action: ListAction, spaceId: string, month = ''): Promise<It
   })();
   try { return await current.inFlight; } finally { delete current.inFlight; }
 }
-export async function listCategories(spaceId: string): Promise<CloudCategory[]> { return (await list('category.list', spaceId)) as CloudCategory[]; }
-export async function listCollections(spaceId: string): Promise<CloudCollection[]> { return (await list('collection.list', spaceId)) as CloudCollection[]; }
-export async function listEvents(spaceId: string, month: string): Promise<CloudEvent[]> { return (await list('event.list', spaceId, month)) as CloudEvent[]; }
-export async function listTodos(spaceId: string, month: string): Promise<CloudTodo[]> { return (await list('todo.list', spaceId, month)) as CloudTodo[]; }
+export async function listCategories(spaceId: string, reuse = false): Promise<CloudCategory[]> { return (await list('category.list', spaceId, '', reuse)) as CloudCategory[]; }
+export async function listCollections(spaceId: string, reuse = false): Promise<CloudCollection[]> { return (await list('collection.list', spaceId, '', reuse)) as CloudCollection[]; }
+export async function listEvents(spaceId: string, month: string, reuse = false): Promise<CloudEvent[]> { return (await list('event.list', spaceId, month, reuse)) as CloudEvent[]; }
+export async function listTodos(spaceId: string, month: string, reuse = false): Promise<CloudTodo[]> { return (await list('todo.list', spaceId, month, reuse)) as CloudTodo[]; }
 export async function getActivity<A extends 'collection.get' | 'event.get'>(action: A, spaceId: string, id: string) {
   const epoch = contextEpoch();
   try {
@@ -61,7 +62,10 @@ export async function mutateActivity<A extends ActivityMutation>(action: A, orig
     const result = await callApi(action, payload, requestId);
     if ('item' in result && result.item.spaceId !== payload.spaceId) throw new ApiError('PROTOCOL', true);
     const cache = spaceCache[String(payload.spaceId)];
-    if (cache) for (const key of Object.keys(cache)) if (key.startsWith('activity:')) delete cache[key];
+    const resources = action === 'collection.schedule' || action.startsWith('event.') ? ['event.list']
+      : action.startsWith('collection.') ? ['category.list', 'collection.list']
+      : action.startsWith('category.') ? ['category.list'] : ['todo.list'];
+    if (cache) for (const key of Object.keys(cache)) if (resources.some(resource => key.startsWith(`activity:${resource}:`))) delete cache[key];
     return result;
   } catch (error) {
     if (error instanceof ApiError && !error.uncertain && error.code !== 'PENDING_CHANGED') completeMutation(action, requestId);

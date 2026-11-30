@@ -4,7 +4,7 @@ const {requestId:validRequestId}=require('../lib/validate');
 const {validateActivity}=require('../lib/activity-validate');
 const digest=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const tables={category:'categories',collection:'collections',event:'events',todo:'todos'};
-const fields={todo:['text','date','completed'],category:['name','order'],collection:['title','categoryId','note','addressText','referenceUrl','cover'],event:['title','note','date','collectionId','category','icon']};
+const fields={todo:['text','date','completed'],category:['name','order'],collection:['title','categoryId','note','addressText','referenceUrl','cover'],event:['title','note','date','collectionId','category','icon','addressText','referenceUrl']};
 const publicItem=(kind,row)=>({id:row.id||row._id,spaceId:row.spaceId,version:row.version,...Object.fromEntries(fields[kind].filter(k=>row[k]!==undefined).map(k=>[k,row[k]])),...(kind==='category'?{count:row.count||0}:{})});
 function createActivityService({repo,now=Date.now,moderateText}) {
   async function member(tx,ctx,id) {
@@ -17,6 +17,12 @@ function createActivityService({repo,now=Date.now,moderateText}) {
     const value=await tx.get(tables[kind],id);
     if(!value||value.spaceId!==spaceId)fail('FORBIDDEN');
     return {...value,id};
+  }
+  async function eventDetails(tx, value, spaceId) {
+    if (typeof value.addressText === 'string' && typeof value.referenceUrl === 'string') return value;
+    const source = value.collectionId ? await tx.get('collections', value.collectionId) : null;
+    if (source && source.spaceId !== spaceId) fail('FORBIDDEN');
+    return { ...value, addressText: value.addressText ?? source?.addressText ?? '', referenceUrl: value.referenceUrl ?? source?.referenceUrl ?? '' };
   }
   async function replay(tx,opId,hash,spaceId) {
     const op=await tx.get('operations',opId);if(!op)return null;
@@ -92,7 +98,7 @@ function createActivityService({repo,now=Date.now,moderateText}) {
         space.categoryNames=names;
       } else if(source==='collection'&&verb==='schedule') {
         const category=await row(tx,'category',existing.categoryId,space.id);
-        value={id,spaceId:space.id,title:existing.title,note:existing.note,date:input.date,collectionId:existing.id,category:category.name,icon:existing.cover};
+        value={id,spaceId:space.id,title:existing.title,note:existing.note,date:input.date,collectionId:existing.id,category:category.name,icon:existing.cover,addressText:existing.addressText||'',referenceUrl:existing.referenceUrl||''};
       } else if(source==='collection') {
         const nextCategory=verb==='save'?await row(tx,'category',input.categoryId,space.id):null;
         const oldCategory=existing?await row(tx,'category',existing.categoryId,space.id):null;
@@ -103,7 +109,8 @@ function createActivityService({repo,now=Date.now,moderateText}) {
         if(nextCategory&&(!oldCategory||oldCategory.id!==nextCategory.id))await tx.set('categories',nextCategory.id,{...nextCategory,count:(nextCategory.count||0)+1,updatedAt:time});
         if(verb==='save')value={id,spaceId:space.id,...Object.fromEntries(fields.collection.map(k=>[k,input[k]]))};
       } else if(verb==='save') {
-        value={id,spaceId:space.id,date:input.date,title:input.title,note:input.note,...(existing?{collectionId:existing.collectionId||'',category:existing.category,icon:existing.icon}:{collectionId:'',category:'日常',icon:'couple'})};
+        const details=existing?await eventDetails(tx,existing,space.id):{addressText:'',referenceUrl:''};
+        value={id,spaceId:space.id,date:input.date,title:input.title,note:input.note,addressText:details.addressText,referenceUrl:details.referenceUrl,...(existing?{collectionId:existing.collectionId||'',category:existing.category,icon:existing.icon}:{collectionId:'',category:'日常',icon:'couple'})};
       }
       let result;
       if(verb==='delete'){await tx.remove(tables[kind],id);result={deleted:true};}
@@ -119,7 +126,7 @@ function createActivityService({repo,now=Date.now,moderateText}) {
   return {async execute(action,ctx,input,requestId) {
     validateActivity(action,input);const [kind,verb]=action.split('.');
     if(verb==='list')return list(kind,ctx,input);
-    if(verb==='get')return repo.runTransaction(async tx=>{await member(tx,ctx,input.spaceId);const value=await tx.get(tables[kind],input.id);if(value&&value.spaceId!==input.spaceId)fail('FORBIDDEN');return {item:value?publicItem(kind,{...value,id:input.id}):null};});
+    if(verb==='get')return repo.runTransaction(async tx=>{await member(tx,ctx,input.spaceId);const value=await tx.get(tables[kind],input.id);if(value&&value.spaceId!==input.spaceId)fail('FORBIDDEN');return {item:value?publicItem(kind,{...(kind==='event'?await eventDetails(tx,value,input.spaceId):value),id:input.id}):null};});
     return mutate(action,ctx,input,requestId);
   }};
 }

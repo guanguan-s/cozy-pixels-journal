@@ -35,3 +35,8 @@
 .diary-summary { margin-top: 6rpx; color: #969f86; font-size: 20rpx; }
 .diary-authors { margin-top: 10rpx; color: #a3ab95; font-size: 18rpx; }
 .arrow { color: #9baa8b; font-size: 36rpx; }
+
+.event-address { margin-top: 8rpx; color: var(--muted); font-size: 21rpx; overflow-wrap: anywhere; }
+
+.section-name { display: flex; align-items: center; gap: 10rpx; }
+.section-sticker { width: 34rpx; height: 34rpx; flex-shrink: 0; }

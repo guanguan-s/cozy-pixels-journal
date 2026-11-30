@@ -1,19 +1,10 @@
 const crypto=require('crypto');
 const {fail}=require('../lib/errors');
 const {setStatus}=require('./records');
-function createMediaWorker({repo,storage,moderate,now=Date.now}){
- async function apply(input){
-  if(!input||typeof input.mediaId!=='string'||typeof input.attempt!=='string'||typeof input.traceId!=='string'||!input.traceId||input.traceId.length>128||!Number.isSafeInteger(input.errcode)||!['pass','review','risky',''].includes(input.suggest))fail('INVALID_INPUT');
-  return repo.runTransaction(async tx=>{
-   const media=await tx.get('media_files',input.mediaId);
-   if(!media||media.binding!=='bound'||media.attempt!==input.attempt||!['submitting','accepted'].includes(media.reviewState))return {applied:false};
-   if(!media.traceId){const early=media.early||[];if(early.some(row=>row.traceId===input.traceId)||early.length>=3)return {applied:false};await tx.set('media_files',media.id,{...media,early:[...early,{traceId:input.traceId,errcode:input.errcode,suggest:input.suggest}]});return {applied:false};}
-   if(media.traceId!==input.traceId)return {applied:false};
-   const status=input.errcode!==0||!input.suggest?'error':input.suggest==='pass'?'approved':'rejected';
-   if(!await setStatus(tx,media,status,now()))return {applied:false};
-   await tx.set('media_files',media.id,{...media,photoStatus:status,reviewState:'finished',early:[]});return {applied:true};
-  });
- }
+const {applyMediaReview}=require('./review-result');
+function createMediaWorker({repo,storage,moderate,reviewStore,now=Date.now}){
+ async function apply(input){return repo.runTransaction(tx=>applyMediaReview(tx,input,now()));}
+
  return {
   // Internal only. No cloud entrypoint invokes these workers or trusts client result fields.
   result:apply,
@@ -35,7 +26,7 @@ function createMediaWorker({repo,storage,moderate,now=Date.now}){
    let traceId;
    try{const result=await moderate(claimed);if(typeof result?.traceId!=='string'||!result.traceId||result.traceId.length>128)throw Error('UNCONFIRMED');traceId=result.traceId;}
    catch(error){const uncertain=error?.code!=='MEDIA_NOT_SUBMITTED';await repo.runTransaction(async tx=>{const row=await tx.get('media_files',mediaId);if(row?.attempt===attempt&&row.reviewState==='submitting'){await setStatus(tx,row,'error',now());await tx.set('media_files',mediaId,{...row,reviewState:uncertain?'unknown':'failed',photoStatus:'error'});}});return {submitted:false,uncertain};}
-   const early=await repo.runTransaction(async tx=>{const row=await tx.get('media_files',mediaId);if(!row||row.attempt!==attempt||row.binding!=='bound'||row.reviewState!=='submitting')return [];await tx.set('media_files',mediaId,{...row,traceId,reviewState:'accepted'});return row.early||[];});
+   const early=await repo.runTransaction(async tx=>{const row=await tx.get('media_files',mediaId);if(!row||row.attempt!==attempt||row.binding!=='bound'||row.reviewState!=='submitting')return [];await tx.set('media_files',mediaId,{...row,traceId,reviewState:'accepted'});if(reviewStore)await reviewStore.associate(tx,{traceId,mediaId,attempt,spaceId:row.spaceId});return row.early||[];});
    for(const result of early)if(result.traceId===traceId)await apply({mediaId,attempt,...result});
    return {submitted:true,attempt,traceId};
   },

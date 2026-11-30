@@ -11,7 +11,7 @@ function harness(mode='cloud', enabled=true) {
   const app={globalData:{previewStore:{sample:'preview'},activityDrafts:{p:'活动'},diaryDrafts:{p:'日记'},eventDrafts:{p:'安排'}}};
   const cache = new Map(); const calls=[]; const modals=[]; let definition; let random=0;
   const wx = { cloud: { init() {}, callFunction: async options => { calls.push(options); return { result: {ok:true, data:{user:{id:'u',displayName:'成员',avatarKey:'cat'}, currentSpace:null},requestId:options.data.requestId} }; } },
-    getRandomValues: options => options.success({randomValues:Uint8Array.from({length:16},()=>++random % 256).buffer}), hideShareMenu(){}, showShareMenu(){}, showToast(){}, navigateTo(){}, redirectTo(){}, showModal: options => modals.push(options) };
+    getRandomValues: options => options.success({randomValues:Uint8Array.from({length:16},()=>++random % 256).buffer}), hideShareMenu(){}, showShareMenu(){}, showToast(){}, navigateTo(){}, switchTab(){}, redirectTo(){}, showModal: options => modals.push(options) };
   function load(file) {
     const filename=path.resolve(root,(/\.(?:js|ts)$/.test(file)?file:file+(fs.existsSync(path.resolve(root,file+'.ts'))?'.ts':'.js'))); if(cache.has(filename)) return cache.get(filename).exports;
     assert.ok(fs.existsSync(filename), `missing implementation: ${file}`);

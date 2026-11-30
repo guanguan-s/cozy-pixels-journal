@@ -1,5 +1,5 @@
 const { fail } = require('./errors');
-const keys = { getSession: [], create: ['name','coverKey'], update: ['spaceId','name','coverKey','expectedVersion'], invite: ['spaceId'], accept: ['token'], leave: ['spaceId'] };
+const keys = { getSession: [], create: ['name','coverKey'], update: ['spaceId','name','coverKey','expectedVersion'], invite: ['spaceId'], invitation: ['token'], accept: ['token'], leave: ['spaceId'] };
 function validate(action, input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(k => !keys[action].includes(k)) || keys[action].some(k => !Object.hasOwn(input,k))) fail('INVALID_INPUT');
   for (const k of keys[action]) {
@@ -8,7 +8,7 @@ function validate(action, input) {
     else if (typeof v !== 'string' || !v.length || v !== v.trim() || Array.from(v).length > (k === 'name' ? 30 : 128)) fail('INVALID_INPUT');
   }
   if (input.spaceId && !/^[a-zA-Z0-9_-]+$/.test(input.spaceId)) fail('INVALID_INPUT');
-  if (input.coverKey && !['cat','couple','picnic','diary'].includes(input.coverKey)) fail('INVALID_INPUT');
+  if (input.coverKey && !['cat','couple','picnic','diary','house','flower','moon','stars','plant','clover','envelope'].includes(input.coverKey)) fail('INVALID_INPUT');
   if (input.token && !/^[a-f0-9]{64}$/.test(input.token)) fail('INVITE_INVALID');
 }
 function requestId(value) { return typeof value === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(value); }
@@ -25,7 +25,7 @@ function validateAnniversary(action,input) {
       const v=input[k];
       if(typeof v!=='string' || Array.from(v).some(c=>c.codePointAt(0)>=0xD800 && c.codePointAt(0)<=0xDFFF) || Array.from(v).length<min || Array.from(v).length>max || (k==='name' && v!==v.trim())) fail('INVALID_INPUT');
     }
-    if(!require('../domain/date').validDate(input.date) || !['cat','couple','picnic','diary'].includes(input.cover) || !['pink','mint'].includes(input.tone) || !Number.isSafeInteger(input.order) || input.order<0) fail('INVALID_INPUT');
+    if(!require('../domain/date').validDate(input.date) || !['cat','couple','picnic','diary','cake','gift','balloon','bouquet'].includes(input.cover) || !['pink','mint'].includes(input.tone) || !Number.isSafeInteger(input.order) || input.order<0) fail('INVALID_INPUT');
   }
 }
 module.exports = { validate, validateAnniversary, requestId };

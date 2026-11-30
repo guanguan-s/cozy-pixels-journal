@@ -1,0 +1,14 @@
+:host { display: inline-block; vertical-align: middle; }
+.pixel-loading { padding: 40rpx 24rpx; color: #73876c; text-align: center; }
+.pixel-pets { display: flex; justify-content: center; align-items: flex-end; gap: 12rpx; margin-bottom: 24rpx; }
+.pixel-pets image { width: 88rpx; height: 88rpx; image-rendering: pixelated; animation: pixel-hop 1.2s steps(2, end) infinite; }
+.pixel-pets image + image { animation-delay: .3s; }
+.pixel-loading-line { display: flex; align-items: center; justify-content: center; gap: 16rpx; font-size: 26rpx; line-height: 1.5; }
+.pixel-dots { display: flex; gap: 6rpx; align-items: center; height: 20rpx; }
+.pixel-dots view { width: 8rpx; height: 8rpx; background: currentColor; animation: pixel-pulse 1.2s steps(2, end) infinite; }
+.pixel-dots view:nth-child(2) { animation-delay: .2s; }
+.pixel-dots view:nth-child(3) { animation-delay: .4s; }
+.pixel-loading--compact { padding: 0; color: inherit; }
+.pixel-loading--compact .pixel-loading-line { font-size: inherit; }
+@keyframes pixel-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8rpx); } }
+@keyframes pixel-pulse { 0%, 100% { opacity: .35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4rpx); } }

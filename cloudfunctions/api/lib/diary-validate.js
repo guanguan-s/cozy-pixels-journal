@@ -1,7 +1,7 @@
 const {fail}=require('./errors');
 const {validDate}=require('../domain/date');
 const schemas={list:[['spaceId','date'],['cursor']],month:[['spaceId','month'],['cursor']],add:[['spaceId','date','kind'],['text','stickerKey','beforeEntryId']],update:[['spaceId','date','id','expectedVersion','kind'],['text','stickerKey']],delete:[['spaceId','date','id','expectedVersion'],[]]};
-const stickers=['cat','dog','heart','happy','food','picnic'];
+const stickers=['cat','dog','heart','happy','food','picnic','hug','shy','sleepy','teary'];
 function validateDiary(action,input){
   const schema=schemas[action];
   if(!schema||!input||typeof input!=='object'||Array.isArray(input)||schema[0].some(k=>!Object.hasOwn(input,k))||Object.keys(input).some(k=>!schema.flat().includes(k)))fail('INVALID_INPUT');

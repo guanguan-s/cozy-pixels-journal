@@ -1,3 +1,4 @@
+import { avatarSource } from '../../services/profile';
 import { contentShareCard, prepareContentShare } from '../../services/content-share';
 import { photos } from '../../config/photos';
 import { choosePhotos, pendingPhotoBatch, resumePhotoBatch, recoverPhotoBatch, readPhoto, cancelPhotoBatch, skipPhotoBatchItem, retryPhotoReview } from '../../services/photos';
@@ -23,7 +24,7 @@ Page({
     shareMeta: null as ContentShareMeta | null, shareError: '',
     available: false, invalid: false, date: '', heading: '', spaceName: '', entries: [] as DisplayEntry[],
     sheet: '' as '' | 'text' | 'stickers', editingId: '', beforeEntryId: null as string | null,
-    textDraft: '', selectedSticker: 'cat', stickers: STICKERS, busy: false, error: '',
+    textDraft: '', selectedSticker: 'cat', stickers: STICKERS, stickerGroups: [{ title: '相伴日常', items: STICKERS.slice(0, 6) }, { title: '今天的心情', items: STICKERS.slice(6) }], busy: false, error: '',
     draftCount: 0, textCount: 0,
   },
   onLoad(query: Record<string, string | undefined>) {
@@ -81,37 +82,29 @@ Page({
     finally { if (this.data.active && this.data.viewEpoch === view) this.setData({ loading: false }); }
   },
   renderCloudEntries() {
-    const drafts = spaceCache[this.data.cloudSpaceId]?.drafts || {}, prefix = `diary:${this.data.date}:draft:`;
-    const recoverableDrafts = Object.keys(drafts).filter(key => { if (!key.startsWith(prefix)) return false; const draft = JSON.parse(drafts[key]) as { id: string; pendingPayload: string }; return !!draft.id && !draft.pendingPayload && !this.data.cloudEntries.some(entry => entry.id === draft.id); }).map(key => ({ key }));
+    const recoverableDrafts: { key: string }[] = [];
     this.setData({ recoverableDrafts, entries: this.data.cloudEntries.map(entry => {
       const sticker = STICKERS.find(item => item.key === entry.stickerKey);
       const photoMessage = this.data.photoReadErrors[entry.id] || (entry.photoStatus === 'rejected' ? '照片未通过检查' : entry.photoStatus === 'error' ? '照片检查暂不可用' : entry.photoStatus === 'approved' ? (photos.enabled ? '正在读取照片' : '照片功能还在准备中') : '照片正在检查中');
-      return { ...entry, photoPath: this.data.photoPaths[entry.id] || '', photoMessage, authorAsset: entry.authorAvatarKey, stickerAsset: sticker?.asset || '', stickerName: sticker?.name || '', hasDraft: drafts[prefix + entry.id] !== undefined };
-    }), draftCount: Object.keys(drafts).filter(key => key.startsWith(prefix)).length });
-  },
-  onRecoverCloudDraft(event: WechatMiniprogram.TouchEvent) {
-    if (this.data.busy || this.data.loading || this.data.retrying || this.data.pendingDelete || getSession()?.currentSpace?.id !== this.data.cloudSpaceId) return;
-    const key = event.currentTarget.dataset.key as string;
-    if (!this.data.recoverableDrafts.some(draft => draft.key === key)) return;
-    const drafts = spaceCache[this.data.cloudSpaceId]?.drafts; if (!drafts?.[key]) return;
-    const draft = JSON.parse(drafts[key]) as { sheet: 'text' | 'stickers'; pendingPayload: string; id: string; version: number; before: string | null };
-    const newKey = this.cloudDraftKey('', draft.sheet);
-    if (drafts[newKey]) { wx.showToast({ title: '请先处理已有的新增草稿', icon: 'none' }); return; }
-    const raw = JSON.stringify({ ...draft, id: '', version: 0, before: null, pendingPayload: '' });
-    delete drafts[key]; this.restoreCloudEditor(raw); this.setData({ error: '', editorEpoch: this.data.editorEpoch + 1 }); this.keepCloudEditor(); this.renderCloudEntries();
+      const author = getSession()?.currentSpace?.members.find(member => member.id === entry.authorId);
+      const authorName = author?.displayName && author.displayName !== '空间成员' ? author.displayName : entry.canEdit ? '我' : entry.authorName;
+      return { ...entry, authorName, photoPath: this.data.photoPaths[entry.id] || '', photoMessage, authorAsset: author?.avatarKey || entry.authorAvatarKey, authorSrc: avatarSource(author || { avatarKey: entry.authorAvatarKey }), stickerAsset: sticker?.asset || '', stickerName: sticker?.name || '', hasDraft: false };
+    }), draftCount: 0 });
   },
   cloudDraftKey(id?: string, sheet?: string): string { id = id === undefined ? this.data.editingId : id; sheet = sheet === undefined ? this.data.sheet : sheet; return `diary:${this.data.date}:draft:${id || (sheet === 'stickers' ? 'sticker-new' : 'new')}`; },
   restoreCloudEditor(raw: string) {
     const draft = JSON.parse(raw) as { sheet: 'text' | 'stickers'; id: string; text: string; sticker: string; before: string | null; version: number; pendingPayload: string };
+    if (!draft.pendingPayload) return;
     this.setData({ sheet: draft.sheet, editingId: draft.id, textDraft: draft.text, textCount: Array.from(draft.text).length, selectedSticker: draft.sticker, beforeEntryId: draft.before, baseVersion: draft.version, pendingPayload: draft.pendingPayload, retrying: !!draft.pendingPayload });
   },
   keepCloudEditor() {
     const cache = spaceCache[this.data.cloudSpaceId];
     if (!cache || !this.data.sheet || getSession()?.currentSpace?.id !== this.data.cloudSpaceId) return;
     cache.drafts = cache.drafts || {};
+    if (!this.data.pendingPayload) { delete cache.drafts[this.cloudDraftKey()]; delete cache.drafts[`diary:${this.data.date}:active`]; return; }
     const raw = JSON.stringify({ sheet: this.data.sheet, id: this.data.editingId, text: this.data.textDraft, sticker: this.data.selectedSticker, before: this.data.beforeEntryId, version: this.data.baseVersion, pendingPayload: this.data.pendingPayload });
     cache.drafts[this.cloudDraftKey()] = raw; cache.drafts[`diary:${this.data.date}:active`] = raw;
-    wx.enableAlertBeforeUnload({ message: '未提交内容仅保留本次运行，重启后清空。' });
+
   },
   openCloudEditor(sheet: 'text' | 'stickers', id = '', before: string | null = null) {
     if (!this.data.available || this.data.busy || this.data.loading || this.data.retrying || this.data.pendingDelete || getSession()?.currentSpace?.id !== this.data.cloudSpaceId) return;
@@ -171,7 +164,7 @@ Page({
   onReloadCloudEntry() {
     if (!this.data.editingId || this.data.busy || this.data.retrying) return;
     const id = this.data.editingId, view = this.data.viewEpoch, editor = this.data.editorEpoch, spaceId = this.data.cloudSpaceId, epoch = this.data.cloudEpoch;
-    wx.showModal({ title: '放弃草稿并载入最新记录？', content: '未提交的修改会丢弃。', confirmText: '载入最新', success: async result => {
+    wx.showModal({ title: '放弃修改并载入最新记录？', content: '未提交的修改会丢弃。', confirmText: '载入最新', success: async result => {
       if (!result.confirm || !this.currentCloud(view, epoch, spaceId) || this.data.editorEpoch !== editor) return;
       const drafts = spaceCache[spaceId]?.drafts; if (drafts) { delete drafts[this.cloudDraftKey()]; delete drafts[`diary:${this.data.date}:active`]; }
       this.setData({ sheet: '', textDraft: '', editorEpoch: editor + 1 }); const reloadView = this.data.viewEpoch + 1; await this.refreshCloud();
@@ -189,34 +182,32 @@ Page({
     if (!store || this.data.invalid || !this.data.date) { this.setData({ available: false }); return; }
     const entries = store.diary.list(this.data.date).map(entry => {
       const sticker = STICKERS.find(item => item.key === entry.stickerKey);
-      return { ...entry, authorAsset: entry.authorId, stickerAsset: sticker?.asset || '', stickerName: sticker?.name || '', hasDraft: app.globalData.diaryDrafts[this.draftKey(entry.id)] !== undefined };
+      return { ...entry, authorAsset: entry.authorId, stickerAsset: sticker?.asset || '', stickerName: sticker?.name || '', hasDraft: false };
     });
-    const draftCount = Object.keys(app.globalData.diaryDrafts).filter(key => key.startsWith(`${this.data.date}:`)).length;
+    const draftCount = 0;
     this.setData({ available: true, spaceName: store.getSpace().name, entries, draftCount });
   },
   showText(id = '') {
     if (runtime.mode === 'cloud') { this.openCloudEditor('text', id); return; }
-    const app = getApp<AppOptions>();
     const entry = this.data.entries.find(item => item.id === id);
     if (id && (!entry || !entry.canEdit || entry.kind !== 'text')) return;
-    const draft = app.globalData.diaryDrafts[this.draftKey(id)];
-    const textDraft = draft !== undefined ? draft : entry?.text || '';
+    const textDraft = entry?.text || '';
     this.setData({ sheet: 'text', editingId: id, beforeEntryId: null, textDraft, textCount: Array.from(textDraft).length, error: '' });
-    if (draft !== undefined) wx.showToast({ title: '已恢复本次运行的草稿', icon: 'none' });
+
   },
   onOpenText() { this.showText(); },
   onInput(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
     if (this.data.busy || this.data.retrying) return;
     const textDraft = event.detail.value;
     if (runtime.mode === 'cloud') { this.setData({ textDraft, textCount: Array.from(textDraft).length, error: '' }); this.keepCloudEditor(); return; }
-    getApp<AppOptions>().globalData.diaryDrafts[this.draftKey()] = textDraft;
+
     this.setData({ textDraft, textCount: Array.from(textDraft).length, error: '' });
-    wx.enableAlertBeforeUnload({ message: '尚未提交的文字会在本次运行中保留，重启后清空。' });
+
   },
   onCloseSheet() {
     if (this.data.busy || this.data.retrying) return;
-    if (runtime.mode === 'cloud') { const drafts = spaceCache[this.data.cloudSpaceId]?.drafts; if (drafts) delete drafts[`diary:${this.data.date}:active`]; this.setData({ sheet: '', error: '', editorEpoch: this.data.editorEpoch + 1 }); this.renderCloudEntries(); return; }
-    this.setData({ sheet: '', error: '' }); this.refresh();
+    if (runtime.mode === 'cloud') { const drafts = spaceCache[this.data.cloudSpaceId]?.drafts; if (drafts) delete drafts[`diary:${this.data.date}:active`]; this.setData({ sheet: '', textDraft: '', editingId: '', textCount: 0, error: '', editorEpoch: this.data.editorEpoch + 1 }); this.renderCloudEntries(); return; }
+    this.setData({ sheet: '', textDraft: '', editingId: '', textCount: 0, error: '' }); this.refresh();
   },
   onSheetTap() {},
   onOpenStickers(event: WechatMiniprogram.TouchEvent) {
@@ -259,7 +250,7 @@ Page({
     try {
       if (this.data.editingId) store.diary.update({ date: this.data.date, id: this.data.editingId, stickerKey: this.data.selectedSticker });
       else store.diary.add({ date: this.data.date, kind: 'sticker', stickerKey: this.data.selectedSticker, beforeEntryId: this.data.beforeEntryId });
-      this.setData({ sheet: '', error: '' }); this.refresh();
+      this.setData({ sheet: '', textDraft: '', editingId: '', textCount: 0, error: '' }); this.refresh();
       wx.showToast({ title: '贴好啦 · 本次预览', icon: 'none' });
     } catch (error) { this.setData({ error: (error as Error).message }); }
     finally { this.setData({ busy: false }); }

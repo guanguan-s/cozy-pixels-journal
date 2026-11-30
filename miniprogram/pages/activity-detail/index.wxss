@@ -32,3 +32,7 @@
 .missing image { width: 150rpx; height: 150rpx; }
 .missing .page-title { font-size: 32rpx; }
 .missing .quiet-button { margin: 30rpx auto; display: inline-block; }
+
+.reference-content { flex: 1; min-width: 0; }
+.reference-copy { margin-top: 20rpx; }
+.reference-hint { margin-top: 12rpx; color: var(--muted); font-size: 21rpx; }

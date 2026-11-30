@@ -25,7 +25,7 @@ function createShareService({repo}){
     const current=await repo.runTransaction(tx=>read(tx,ctx,input));
     if((input.kind==='event'?first.row.version:first.row.revision)!==(input.kind==='event'?current.row.version:current.row.revision))fail('CONFLICT');
     if(action==='share.resolve')return {spaceId:input.spaceId,kind:input.kind,targetId:current.id,date:current.row.date};
-    return {spaceId:input.spaceId,kind:input.kind,targetId:current.id,canShare:input.kind==='event'||current.row.createdBy===ctx.userId&&(current.row.displayableCount??current.row.entryCount)>0,coverKey:['cat','couple','picnic','diary'].includes(current.space.coverKey)?current.space.coverKey:'cat'};
+    return {spaceId:input.spaceId,kind:input.kind,targetId:current.id,canShare:input.kind==='event'||current.row.createdBy===ctx.userId&&(current.row.displayableCount??current.row.entryCount)>0,coverKey:['cat','couple','picnic','diary','house','flower','moon','stars','plant','clover','envelope'].includes(current.space.coverKey)?current.space.coverKey:'cat'};
   }};
 }
 module.exports={createShareService,validateShare};

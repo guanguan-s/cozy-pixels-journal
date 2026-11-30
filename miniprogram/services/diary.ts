@@ -2,10 +2,11 @@ import { ApiError, callApi, completeMutation, mutationId, mutationPayload } from
 import type { CloudDiaryEntry, CloudDiaryDay } from './api';
 import { currentActivity } from './activities';
 import { clearSpace, contextEpoch, spaceCache } from './session';
-interface Paging { items: (CloudDiaryEntry | CloudDiaryDay)[]; cursor: string | null; seen: string[]; epoch: number; complete: boolean; count?: number; inFlight?: Promise<(CloudDiaryEntry | CloudDiaryDay)[]> }
-async function read(action: 'diary.list' | 'diary.month', spaceId: string, date: string) {
+interface Paging { items: (CloudDiaryEntry | CloudDiaryDay)[]; cursor: string | null; seen: string[]; epoch: number; complete: boolean; updatedAt?: number; count?: number; inFlight?: Promise<(CloudDiaryEntry | CloudDiaryDay)[]> }
+async function read(action: 'diary.list' | 'diary.month', spaceId: string, date: string, reuse = false) {
   const epoch = contextEpoch(), cache = spaceCache[spaceId] || (spaceCache[spaceId] = {}), key = `diary:pages:${action}:${date}`;
   let state = cache[key] as Paging | undefined;
+  if (reuse && state?.complete && state.epoch === epoch && Date.now() - (state.updatedAt || 0) < 10000) return state.items.slice();
   if (!state || state.epoch !== epoch || state.complete) { state = { items: [], cursor: null, seen: [], epoch, complete: false }; cache[key] = state; }
   if (state.inFlight) return state.inFlight;
   const current = state;
@@ -25,7 +26,7 @@ async function read(action: 'diary.list' | 'diary.month', spaceId: string, date:
         if (current.cursor) current.seen.push(current.cursor);
       } while (current.cursor);
       if (action === 'diary.list' && current.items.length !== current.count) throw new ApiError('PROTOCOL', true);
-      current.complete = true; return current.items.slice();
+      current.updatedAt = Date.now(); current.complete = true; return current.items.slice();
     } catch (error) {
       if (error instanceof ApiError && ['CONFLICT', 'PROTOCOL'].includes(error.code) && cache[key] === current) delete cache[key];
       if (error instanceof ApiError && error.code === 'FORBIDDEN') clearSpace(spaceId);
@@ -35,7 +36,7 @@ async function read(action: 'diary.list' | 'diary.month', spaceId: string, date:
   try { return await current.inFlight; } finally { delete current.inFlight; }
 }
 export async function listDiary(spaceId: string, date: string): Promise<CloudDiaryEntry[]> { return await read('diary.list', spaceId, date) as CloudDiaryEntry[]; }
-export async function listDiaryMonth(spaceId: string, month: string): Promise<CloudDiaryDay[]> { return await read('diary.month', spaceId, month) as CloudDiaryDay[]; }
+export async function listDiaryMonth(spaceId: string, month: string, reuse = false): Promise<CloudDiaryDay[]> { return await read('diary.month', spaceId, month, reuse) as CloudDiaryDay[]; }
 export async function mutateDiary<A extends 'diary.add' | 'diary.update' | 'diary.delete'>(action: A, original: Record<string, unknown>, shouldSend: () => boolean = () => true) {
   const payload = mutationPayload(action, original), epoch = contextEpoch(); let requestId = '';
   try {

@@ -19,7 +19,7 @@ Page({
     const view = this.data.viewEpoch + 1; this.setData({ active: true, viewEpoch: view, loading: true, available: false, card: null, error: '' });
     try {
       const { spaceId, epoch, cache } = await activityContext();
-      const categories = await listCategories(spaceId), item = await getActivity('collection.get', spaceId, this.data.id) as CloudCollection | null;
+      const [categories, item] = await Promise.all([listCategories(spaceId, true), getActivity('collection.get', spaceId, this.data.id) as Promise<CloudCollection | null>]);
       if (!this.data.active || this.data.viewEpoch !== view || !currentActivity(spaceId, epoch)) return;
       const pendingSchedule = cache.drafts?.[`schedule:${this.data.id}`] || '';
       const date = pendingSchedule ? (JSON.parse(pendingSchedule) as { date: string }).date : this.data.date;
@@ -39,6 +39,7 @@ Page({
       if (!this.data.active || this.data.viewEpoch !== view || !currentActivity(spaceId, epoch)) return;
       acknowledgeMutation('collection.schedule', payload); if (cache?.drafts) delete cache.drafts[`schedule:${this.data.id}`];
       this.setData({ arranged: true, pendingSchedule: '', date: result.item.date, dateLabel: formatDayHeading(result.item.date) });
+      wx.showToast({ title: '已加入日历', icon: 'none' }); wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/activities/index' }) });
     } catch (error) {
       if (!this.data.active || this.data.viewEpoch !== view) return;
       if (error instanceof ApiError && !error.uncertain && error.code !== 'PENDING_CHANGED') { if (cache?.drafts) delete cache.drafts[`schedule:${this.data.id}`]; this.setData({ pendingSchedule: '' }); }
@@ -63,6 +64,11 @@ Page({
     const activities = getApp<AppOptions>().globalData.previewStore?.activities;
     this.setData({ available: !!activities, card: activities?.getCollection(this.data.id) || null });
   },
+  onCopyReference() {
+    const url = this.data.card?.referenceUrl;
+    if (!url || !/^https?:\/\/[^\s]+$/i.test(url)) { wx.showToast({ title: '参考链接格式不正确', icon: 'none' }); return; }
+    wx.setClipboardData({ data: url, success: () => wx.showToast({ title: '链接已复制，请粘贴到浏览器打开', icon: 'none', duration: 3000 }), fail: () => wx.showToast({ title: '复制失败，请长按链接复制', icon: 'none' }) });
+  },
   onEdit() { wx.navigateTo({ url: `/pages/activity-edit/index?id=${encodeURIComponent(this.data.id)}` }); },
   onDateChange(event: WechatMiniprogram.CustomEvent<{ value: string }>) {
     if (runtime.mode === 'cloud' && (this.data.busy || this.data.pendingSchedule)) { wx.showToast({ title: '请先重试确认上次安排结果', icon: 'none' }); return; }
@@ -75,7 +81,7 @@ Page({
     if (!app.globalData.previewStore) { wx.showToast({ title: '暂时无法保存', icon: 'none' }); return; }
     try {
       app.globalData.previewStore.activities.scheduleCollection(this.data.id, this.data.date);
-      this.setData({ arranged: true });
+      this.setData({ arranged: true }); wx.showToast({ title: '已加入日历', icon: 'none' }); wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/activities/index' }) });
     } catch (error) { wx.showToast({ title: (error as Error).message, icon: 'none' }); }
   },
   onViewCalendar() {

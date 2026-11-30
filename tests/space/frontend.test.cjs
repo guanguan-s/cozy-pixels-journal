@@ -11,7 +11,7 @@ function harness(mode='cloud', enabled=true) {
   const app={globalData:{previewStore:{sample:'preview'},activityDrafts:{p:'活动'},diaryDrafts:{p:'日记'},eventDrafts:{p:'安排'}}};
   const cache = new Map(); const calls=[]; const modals=[]; let definition; let random=0;
   const wx = { cloud: { init() {}, callFunction: async options => { calls.push(options); return { result: {ok:true, data:{user:{id:'u',displayName:'成员',avatarKey:'cat'}, currentSpace:null},requestId:options.data.requestId} }; } },
-    getRandomValues: options => options.success({randomValues:Uint8Array.from({length:16},()=>++random % 256).buffer}), hideShareMenu(){}, showShareMenu(){}, showToast(){}, navigateTo(){}, redirectTo(){}, showModal: options => modals.push(options) };
+    getRandomValues: options => options.success({randomValues:Uint8Array.from({length:16},()=>++random % 256).buffer}), hideShareMenu(){}, showShareMenu(){}, showToast(){}, navigateTo(){}, switchTab(){}, redirectTo(){}, showModal: options => modals.push(options) };
   function load(file) {
     const filename=path.resolve(root,file+(fs.existsSync(path.resolve(root,file+'.ts'))?'.ts':'.js')); if(cache.has(filename)) return cache.get(filename).exports;
     assert.ok(fs.existsSync(filename), `missing implementation: ${file}`);
@@ -194,7 +194,7 @@ test('expired invitation is renewed and failed preparation cannot share an invit
  await p.onShow();p.data.expiresAt=0;h.load('services/session').spaceCache.a.invitation.expiresAt=0;
  await p.onInvite();assert.equal(p.onShareAppMessage().path,'/pages/invite/index?token=invite-2');
  p.data.expiresAt=0;h.load('services/session').spaceCache.a.invitation.expiresAt=0;fail=true;
- await p.onInvite();assert.equal(p.data.token,'');assert.equal(p.onShareAppMessage(),undefined);assert.ok(p.data.error);
+ await p.onInvite();assert.equal(p.data.token,'');assert.equal((await p.onShareAppMessage().promise).path,'/pages/invite/index');assert.ok(p.data.error);
 });
 
 test('share renews an expired invitation and falls back to a tokenless entry on preparation failure',async()=>{
@@ -205,3 +205,9 @@ test('share renews an expired invitation and falls back to a tokenless entry on 
  h.wx.cloud.callFunction=async()=>{throw Error('offline');};
  const failed=p.onShareAppMessage();assert.equal((await failed.promise).path,'/pages/invite/index');assert.ok(p.data.error);
 });
+
+ test('first invite share prepares a missing token within the same native share action',async()=>{
+ const h=harness();const p=h.page('space-settings');h.load('services/session').applySpace(space('a'));p.setData({space:space('a'),valid:true});
+ h.wx.cloud.callFunction=async o=>({result:{ok:true,requestId:o.data.requestId,data:{token:'prepared',expiresAt:Date.now()+86400000}}});
+ const card=p.onShareAppMessage();assert.ok(card);assert.equal(card.path,'/pages/invite/index');assert.equal((await card.promise).path,'/pages/invite/index?token=prepared');
+ });

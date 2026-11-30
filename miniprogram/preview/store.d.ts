@@ -2,7 +2,7 @@ import type { ActivityPreview } from './activities';
 import type { DiaryPreview } from './diary';
 import type { TodoPreview, PreviewTodo } from './todos';
 export type { PreviewTodo } from './todos';
-export interface PreviewEvent { id: string; title: string; category: string; note: string; icon: string; collectionId?: string }
+export interface PreviewEvent { addressText?: string; referenceUrl?: string; id: string; title: string; category: string; note: string; icon: string; collectionId?: string }
 export interface PreviewDiary { contributors: string; summary: string; entryCount: number }
 export interface PreviewDay { events: PreviewEvent[]; todos: PreviewTodo[]; diary: PreviewDiary | null }
 export interface PreviewMark { eventCount: number; incompleteTodoCount: number; hasDiary: boolean }

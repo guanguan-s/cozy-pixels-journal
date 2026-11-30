@@ -32,7 +32,7 @@ function createPreviewStore(today, mode) {
     return result;
   };
   const cover = value => {
-    if (!['cat', 'couple', 'picnic', 'diary'].includes(value)) throw new Error('请选择可用的像素封面');
+    if (!['cat', 'couple', 'picnic', 'diary', 'cake', 'gift', 'balloon', 'bouquet'].includes(value)) throw new Error('请选择可用的像素封面');
     return value;
   };
   const getDay = date => {
@@ -45,7 +45,8 @@ function createPreviewStore(today, mode) {
     getSpace: () => copy(space),
     getAnniversaries: () => copy(anniversaries),
     saveSpace(input) {
-      const next = { name: text(input.name, 30, '空间名称', true), cover: cover(input.cover) };
+      if (!['cat', 'couple', 'picnic', 'diary', 'house', 'flower', 'moon', 'stars', 'plant', 'clover', 'envelope'].includes(input.cover)) throw new Error('请选择可用的像素封面');
+      const next = { name: text(input.name, 30, '空间名称', true), cover: input.cover };
       Object.assign(space, next);
       return copy(space);
     },

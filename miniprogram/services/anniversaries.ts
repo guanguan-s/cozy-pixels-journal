@@ -1,11 +1,12 @@
 import { ApiError, callApi, completeMutation, mutationId, mutationPayload } from './api';
 import type { Anniversary } from './api';
 import { clearSpace, contextEpoch, spaceCache } from './session';
-interface Paging { items: Anniversary[]; cursor: string | null; seen: string[]; epoch: number; complete: boolean; inFlight?: Promise<Anniversary[]> }
-export async function listAnniversaries(spaceId: string): Promise<Anniversary[]> {
+interface Paging { items: Anniversary[]; cursor: string | null; seen: string[]; epoch: number; complete: boolean; updatedAt?: number; inFlight?: Promise<Anniversary[]> }
+export async function listAnniversaries(spaceId: string, reuse = false): Promise<Anniversary[]> {
   const epoch = contextEpoch();
   const cache = spaceCache[spaceId] || (spaceCache[spaceId] = {});
   let state = cache.anniversaryPaging as Paging | undefined;
+  if (reuse && state?.complete && state.epoch === epoch && Date.now() - (state.updatedAt || 0) < 10000) return state.items.slice();
   if (!state || state.epoch !== epoch || state.complete) { state = { items: [], cursor: null, seen: [], epoch, complete: false }; cache.anniversaryPaging = state; }
   if (state.inFlight) return state.inFlight;
   state.inFlight = readPages(spaceId, epoch, cache, state);
@@ -27,7 +28,7 @@ async function readPages(spaceId: string, epoch: number, cache: Record<string, u
       state.cursor = result.nextCursor;
       if (state.cursor) state.seen.push(state.cursor);
     } while (state.cursor !== null);
-    state.complete = true; return state.items.slice();
+    state.updatedAt = Date.now(); state.complete = true; return state.items.slice();
   } catch (error) {
     if (error instanceof ApiError && ['CONFLICT', 'PROTOCOL'].includes(error.code) && cache.anniversaryPaging === state) delete cache.anniversaryPaging;
     if (error instanceof ApiError && error.code === 'FORBIDDEN') clearSpace(spaceId);

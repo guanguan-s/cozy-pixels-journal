@@ -46,3 +46,8 @@
 .empty-title { font-size: 28rpx; margin-top: 12rpx; }
 .empty-card .page-subtitle { font-size: 21rpx; }
 .empty-card .quiet-button { margin: 30rpx auto 0; display: inline-block; }
+
+.category-saving-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgba(74, 87, 65, .16); }
+.category-saving-card { padding: 32rpx 40rpx; max-width: 80%; }
+.category-feedback { margin: 20rpx 0; color: #945453; font-size: 23rpx; }
+.category-feedback .quiet-button { margin-top: 12rpx; }

@@ -1,0 +1,7 @@
+<view class="profile-editor">
+  <view class="profile-heading"><image class="profile-avatar" src="{{avatarSrc}}" mode="aspectFit" /><view class="profile-name"><text class="field-label">你的昵称</text><input type="nickname" value="{{nickname}}" placeholder="填个名字，让 TA 认出你" maxlength="30" bindinput="onNicknameInput" bindblur="onNicknameInput" disabled="{{busy || pending || locked}}" /></view></view>
+  <view class="field-label">选一个动物头像</view><view class="animal-grid"><button wx:for="{{animals}}" wx:key="key" class="animal-option {{avatarKey === item.key ? 'selected' : ''}}" data-key="{{item.key}}" bindtap="onAnimal" disabled="{{busy || pending || locked || preparing}}" aria-label="{{item.name}}"><image src="/assets/pixel/{{item.key}}.png" mode="aspectFit" /><text>{{item.name}}</text></button></view>
+  <button class="native-avatar" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" disabled="{{busy || pending || locked || preparing}}"><pixel-loading wx:if="{{preparing}}" compact="{{true}}" label="正在准备头像" /><text wx:else>也可以使用微信头像 ›</text></button>
+  <view wx:if="{{localError || error}}" class="profile-error">{{localError || error}}</view>
+  <button class="profile-save" bindtap="onSubmit" disabled="{{busy || preparing || disabled}}"><pixel-loading wx:if="{{busy}}" compact="{{true}}" label="正在保存" /><text wx:else>{{pending ? '重试确认上次保存' : saveLabel}}</text></button>
+</view>

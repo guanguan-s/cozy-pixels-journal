@@ -2,13 +2,13 @@ import { runtime } from '../config/runtime';
 import { formatDayHeading } from '../utils/date';
 import { business } from '../config/business';
 
-export interface Member { id: string; displayName: string; avatarKey: string }
+export interface Member { id: string; displayName: string; avatarKey: string; avatarImage?: string }
 export interface SpaceSummary { id: string; name: string; coverKey: string; version: number; members: Member[]; canInvite: boolean }
 export interface Session { user: Member; currentSpace: SpaceSummary | null }
 export interface Anniversary { id: string; spaceId: string; name: string; date: string; note: string; cover: string; tone: string; order: number; version: number }
 export interface CloudCategory { id: string; spaceId: string; name: string; count: number; order: number; version: number }
 export interface CloudCollection { id: string; spaceId: string; title: string; categoryId: string; note: string; addressText: string; referenceUrl: string; cover: string; version: number }
-export interface CloudEvent { id: string; spaceId: string; title: string; note: string; date: string; collectionId: string; category: string; icon: string; version: number }
+export interface CloudEvent { addressText?: string; referenceUrl?: string; id: string; spaceId: string; title: string; note: string; date: string; collectionId: string; category: string; icon: string; version: number }
 export interface CloudTodo { id: string; spaceId: string; date: string; text: string; completed: boolean; version: number }
 export interface CloudDiaryEntry { id: string; spaceId: string; date: string; authorId: string; authorName: string; authorAvatarKey: string; kind: 'text' | 'sticker' | 'photo'; mediaId?: string; photoStatus?: PhotoStatus; canRetryReview?: boolean; retryVersion?: string; text?: string; stickerKey?: string; version: number; canEdit: boolean }
 export interface CloudDiaryDay { id: string; spaceId: string; date: string; entryCount: number; contributors: string; summary: string }
@@ -17,6 +17,8 @@ export interface ContentShareTarget { spaceId: string; kind: 'event' | 'diary'; 
 export type PhotoStatus = 'pending' | 'checking' | 'approved' | 'rejected' | 'error';
 export interface MediaState { mediaId: string; uploadState: 'reserved' | 'uploading' | 'uploaded' | 'unknown'; binding: 'unbound' | 'bound' | 'detached' | 'deleted'; photoStatus: PhotoStatus }
 export interface Results {
+  'space.invitation': { inviterName: string; joined?: boolean };
+  'profile.update': { user: Member };
   'media.prepare': MediaState;
   'media.upload': MediaState;
   'media.status': MediaState;
@@ -77,14 +79,14 @@ export function newRequestId(): Promise<string> {
     }, fail: () => reject(new ApiError('NETWORK')) });
   });
 }
-function member(value: unknown): value is Member { const x = value as Member | null; return !!x && typeof x.id === 'string' && !!x.id && typeof x.displayName === 'string' && typeof x.avatarKey === 'string'; }
+function member(value: unknown): value is Member { const x = value as Member | null; return !!x && typeof x.id === 'string' && !!x.id && typeof x.displayName === 'string' && typeof x.avatarKey === 'string' && (x.avatarImage === undefined || (typeof x.avatarImage === 'string' && x.avatarImage.length <= 43692 && /^[A-Za-z0-9+/]+={0,2}$/.test(x.avatarImage))); }
 function space(value: unknown): value is SpaceSummary {
   const x = value as SpaceSummary | null;
   return !!x && typeof x.id === 'string' && !!x.id && typeof x.name === 'string' && typeof x.coverKey === 'string' && Number.isSafeInteger(x.version) && x.version > 0 && typeof x.canInvite === 'boolean' && Array.isArray(x.members) && x.members.length >= 1 && x.members.length <= 2 && x.members.every(member);
 }
 function anniversary(value: unknown): value is Anniversary {
   const x = value as Anniversary | null;
-  if (!x || !x.id || typeof x.id !== 'string' || !x.spaceId || typeof x.spaceId !== 'string' || typeof x.name !== 'string' || Array.from(x.name).length < 1 || Array.from(x.name).length > 30 || typeof x.note !== 'string' || Array.from(x.note).length > 1000 || !['cat', 'couple', 'picnic', 'diary'].includes(x.cover) || !['pink', 'mint'].includes(x.tone) || !Number.isSafeInteger(x.order) || x.order < 0 || !Number.isSafeInteger(x.version) || x.version < 1) return false;
+  if (!x || !x.id || typeof x.id !== 'string' || !x.spaceId || typeof x.spaceId !== 'string' || typeof x.name !== 'string' || Array.from(x.name).length < 1 || Array.from(x.name).length > 30 || typeof x.note !== 'string' || Array.from(x.note).length > 1000 || !['cat', 'couple', 'picnic', 'diary', 'house', 'flower', 'moon', 'stars', 'cake', 'gift', 'balloon', 'bouquet'].includes(x.cover) || !['pink', 'mint'].includes(x.tone) || !Number.isSafeInteger(x.order) || x.order < 0 || !Number.isSafeInteger(x.version) || x.version < 1) return false;
   try { formatDayHeading(x.date); return true; } catch { return false; }
 }
 function activityItem(kind: string, value: unknown): boolean {
@@ -98,8 +100,9 @@ function activityItem(kind: string, value: unknown): boolean {
   }
   if (kind === 'category') return text('name', 12, 1) && Number.isSafeInteger(x.count) && Number(x.count) >= 0 && Number.isSafeInteger(x.order) && Number(x.order) >= 0;
   if (!text('title', kind === 'event' ? 80 : 40, 1) || !text('note', kind === 'event' ? 2000 : 500)) return false;
-  if (kind === 'collection') return text('categoryId', 128, 1) && text('addressText', 120) && text('referenceUrl', 500) && ['food', 'picnic', 'couple', 'diary', 'cat'].includes(x.cover as string);
-  if (!text('collectionId', 128) || !text('category', 12, 1) || !['food', 'picnic', 'couple', 'diary', 'cat'].includes(x.icon as string)) return false;
+  if (kind === 'collection') return text('categoryId', 128, 1) && text('addressText', 120) && text('referenceUrl', 500) && ['food', 'picnic', 'couple', 'diary', 'cat', 'coffee', 'ticket', 'camera', 'suitcase'].includes(x.cover as string);
+  if ((x.addressText !== undefined && !text('addressText', 120)) || (x.referenceUrl !== undefined && !text('referenceUrl', 500))) return false;
+  if (!text('collectionId', 128) || !text('category', 12, 1) || !['food', 'picnic', 'couple', 'diary', 'cat', 'coffee', 'ticket', 'camera', 'suitcase'].includes(x.icon as string)) return false;
   try { formatDayHeading(x.date as string); return true; } catch { return false; }
 }
 function diaryEntry(value: unknown): boolean {
@@ -108,7 +111,7 @@ function diaryEntry(value: unknown): boolean {
   try { formatDayHeading(x.date); } catch { return false; }
   if (x.kind === 'photo') return exactKeys(x, ['id','spaceId','date','authorId','authorName','authorAvatarKey','kind','version','canEdit','mediaId','photoStatus','canRetryReview','retryVersion']) && safeMediaId(x.mediaId) && photoStatus(x.photoStatus) && typeof x.canRetryReview === 'boolean' && typeof x.retryVersion === 'string' && (x.canRetryReview ? x.canEdit && x.photoStatus === 'error' && /^[a-f0-9]{64}$/.test(x.retryVersion) : x.retryVersion === '');
   if (x.mediaId !== undefined || x.photoStatus !== undefined || x.canRetryReview !== undefined || x.retryVersion !== undefined) return false;
-  return x.kind === 'text' ? (typeof x.text === 'string' && Array.from(x.text).length > 0 && Array.from(x.text).length <= 2000 && x.stickerKey === undefined) : x.kind === 'sticker' && x.text === undefined && ['cat', 'dog', 'heart', 'happy', 'food', 'picnic'].includes(x.stickerKey || '');
+  return x.kind === 'text' ? (typeof x.text === 'string' && Array.from(x.text).length > 0 && Array.from(x.text).length <= 2000 && x.stickerKey === undefined) : x.kind === 'sticker' && x.text === undefined && ['cat', 'dog', 'heart', 'happy', 'food', 'picnic', 'hug', 'shy', 'sleepy', 'teary'].includes(x.stickerKey || '');
 }
 function diaryDay(value: unknown): boolean {
   const x = value as CloudDiaryDay | null;
@@ -137,7 +140,7 @@ function valid(action: Action, data: unknown): boolean {
   }
   if (action === 'share.prepare' || action === 'share.resolve') {
     if (typeof d.spaceId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(d.spaceId) || !['event', 'diary'].includes(d.kind as string) || typeof d.targetId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(d.targetId)) return false;
-    if (action === 'share.prepare') return typeof d.canShare === 'boolean' && ['cat', 'couple', 'picnic', 'diary'].includes(d.coverKey as string);
+    if (action === 'share.prepare') return typeof d.canShare === 'boolean' && ['cat', 'couple', 'picnic', 'diary', 'house', 'flower', 'moon', 'stars', 'plant', 'clover', 'envelope'].includes(d.coverKey as string);
     try { formatDayHeading(d.date as string); return true; } catch { return false; }
   }
   if (action.startsWith('diary.')) {
@@ -155,16 +158,19 @@ function valid(action: Action, data: unknown): boolean {
   if (action === 'anniversary.list') return Array.isArray(d.items) && d.items.length <= 20 && d.items.every(anniversary) && (d.nextCursor === null || (typeof d.nextCursor === 'string' && d.nextCursor.length > 0));
   if (action === 'anniversary.save') return anniversary(d.item);
   if (action === 'anniversary.delete') return d.deleted === true;
+  if (action === 'space.invitation') return typeof d.inviterName === 'string' && Array.from(d.inviterName).length <= 30 && (d.joined === undefined || typeof d.joined === 'boolean');
+  if (action === 'profile.update') return member(d.user);
   if (action === 'session.get') return member(d.user) && (d.currentSpace === null || space(d.currentSpace));
   if (action === 'space.leave') return d.left === true;
   if (action === 'space.invite') return typeof d.token === 'string' && d.token.length > 0 && typeof d.expiresAt === 'number' && Number.isFinite(d.expiresAt);
   return space(d.space);
 }
+let cloudInitialized = false;
 export async function callApi<A extends Action>(action: A, payload: Record<string, unknown>, requestId?: string): Promise<Results[A]> {
   if (!businessAvailable() || !runtime.cloudEnvId || !wx.cloud || typeof wx.cloud.init !== 'function' || typeof wx.cloud.callFunction !== 'function') throw new ApiError('UNAVAILABLE');
   const id = requestId || await newRequestId();
   let response;
-  try { wx.cloud.init({ env: runtime.cloudEnvId, traceUser: false }); response = await wx.cloud.callFunction({ name: 'api', config: { env: runtime.cloudEnvId }, data: { action, payload, requestId: id } }); }
+  try { if (!cloudInitialized) { wx.cloud.init({ env: runtime.cloudEnvId, traceUser: false }); cloudInitialized = true; } response = await wx.cloud.callFunction({ name: 'api', config: { env: runtime.cloudEnvId }, data: { action, payload, requestId: id } }); }
   catch { throw new ApiError('NETWORK', true); }
   const result = response.result as { ok?: unknown; requestId?: unknown; data?: unknown; error?: { code?: unknown } } | undefined;
   if (!result || result.requestId !== id || typeof result.ok !== 'boolean') throw new ApiError('PROTOCOL', true);

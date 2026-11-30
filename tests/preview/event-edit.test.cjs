@@ -40,10 +40,10 @@ test('editing a scheduled event can move date and retains collection source with
   assert.equal(h.app.globalData.previewStore.activities.getCollection('hotpot').title,'小巷里的热气腾腾');
   page.onOpenSource();assert.equal(h.links[0].url,'/pages/activity-detail/index?id=hotpot');
 });
-test('invalid save retains input across reopen, successful save clears draft and stale id never becomes new',()=>{
+test('invalid save retains current input only; reopened form starts empty and stale id never becomes new',()=>{
   const h=setup();const page=h.open();input(page,'note','标题还没写');page.onSave();
   assert.equal(page.data.saving,false);assert.ok(page.data.error);assert.equal(page.data.form.note,'标题还没写');
-  const reopened=h.open();assert.equal(reopened.data.form.note,'标题还没写');input(reopened,'title','周末散步');reopened.onSave();
+  const reopened=h.open();assert.equal(reopened.data.form.note,'');input(reopened,'title','周末散步');reopened.onSave();
   assert.equal(h.app.globalData.eventDrafts.new,undefined);
   const missing=h.open({id:'deleted'});missing.onSave();assert.equal(missing.data.missing,true);
   assert.equal(h.app.globalData.previewStore.getDay('2026-11-03').events.length,1);

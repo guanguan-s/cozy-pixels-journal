@@ -1,10 +1,10 @@
 <view class="page space-page">
   <view class="page-title">创建双人空间</view>
-  <view wx:if="{{!available}}" class="pixel-card space-panel"><view>双人空间还在准备中</view><view class="page-subtitle">你可以继续体验预览，开放后再与另一半共同记录。</view></view>
+  <pixel-loading wx:if="{{loading && !profileUser}}" label="正在确认当前空间" /><view wx:elif="{{!available}}" class="pixel-card space-panel"><view>双人空间还在准备中</view><view class="page-subtitle">你可以继续体验预览，开放后再与另一半共同记录。</view></view>
   <block wx:else>
     <view class="page-subtitle">一个人也可以先开始，之后再邀请另一半。空间内容仅向当前成员开放。</view>
     <view wx:if="{{joined}}" class="space-panel"><view>你已有一个空间</view><button class="quiet-button" bindtap="onManage">查看当前空间</button></view>
-    <view wx:else class="pixel-card space-panel"><view>给小窝起个名字</view><input value="{{name}}" maxlength="60" bindinput="onNameInput" placeholder="例如：猫与狗之家" disabled="{{busy}}" /><view class="cover-row"><button wx:for="{{['cat','couple','picnic','diary']}}" wx:key="*this" class="cover-option {{coverKey === item ? 'selected' : ''}}" data-key="{{item}}" bindtap="onCoverChange" disabled="{{busy}}"><image src="/assets/pixel/{{item}}.png" mode="aspectFit" /></button></view><button class="quiet-button" bindtap="onCreate" loading="{{busy}}" disabled="{{busy}}">{{pendingRequestId ? '重试创建' : '创建空间'}}</button></view>
+    <view wx:else class="pixel-card space-panel"><view>给小窝起个名字</view><input value="{{name}}" maxlength="60" bindinput="onNameInput" placeholder="例如：猫与狗之家" disabled="{{busy || profileBusy || pendingRequestId}}" /><view class="cover-row"><button wx:for="{{covers}}" wx:key="key" class="cover-option {{coverKey === item.key ? 'selected' : ''}}" data-key="{{item.key}}" bindtap="onCoverChange" aria-label="{{item.name}}" disabled="{{busy || profileBusy || pendingRequestId}}"><image src="/assets/pixel/{{item.key}}.png" mode="aspectFit" /></button></view><view class="profile-section-title">你是小窝的第一位主角</view><profile-editor user="{{profileUser}}" pending="{{profilePending}}" locked="{{!!pendingRequestId}}" busy="{{busy || profileBusy}}" error="{{profileError}}" save-label="{{pendingRequestId ? '重试创建空间' : '创建空间'}}" bind:submit="onProfileSubmit" /></view>
     <view class="space-error" wx:if="{{error}}">{{error}}</view>
   </block>
 </view>

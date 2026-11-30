@@ -45,7 +45,7 @@
 .photo-action { color: #b5bba6; font-size: 23rpx; padding: 6rpx 8rpx; display: flex; flex-direction: column; justify-content: center; }
 .photo-action text { font-size: 16rpx; }
 .sheet-mask { position: fixed; inset: 0; z-index: 19; background: rgba(65, 71, 53, .26); }
-.editor-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #faf7ee; padding: 30rpx 32rpx calc(30rpx + env(safe-area-inset-bottom)); border-top: 4rpx solid #d8e1ca; box-shadow: 0 -8rpx 0 rgba(238, 241, 225, .7); max-height: 82vh; overflow-y: auto; }
+.editor-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #faf7ee; padding: 30rpx 32rpx calc(30rpx + env(safe-area-inset-bottom)); max-height: 82vh; overflow-y: auto; }
 .sheet-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16rpx; margin-bottom: 26rpx; }
 .sheet-title { color: #718562; font-size: 30rpx; font-weight: 650; }
 .sheet-subtitle { margin-top: 8rpx; color: #a7b095; font-size: 19rpx; }
@@ -69,3 +69,5 @@
 .photo-placeholder { padding: 36rpx 12rpx; text-align: center; color: #a7b095; background: #f4f2e6; font-size: 22rpx; }
 
 .photo-progress { margin: 16rpx 0; padding: 18rpx; border: 2rpx solid #d6c3a0; background: #fff8e8; color: #64513c; font-size: 24rpx; }
+
+.sticker-group-title { margin: 20rpx 0 14rpx; font-size: 22rpx; color: #8a967e; }

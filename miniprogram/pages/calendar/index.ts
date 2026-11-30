@@ -1,7 +1,7 @@
 import { runtime } from '../../config/runtime';
 import { ApiError, acknowledgeMutation, businessAvailable, errorText, loadErrorText } from '../../services/api';
 import type { Anniversary, CloudEvent, CloudTodo, CloudDiaryDay } from '../../services/api';
-import { clearSpace, contextEpoch, getSession, refreshSession, spaceCache } from '../../services/session';
+import { clearSpace, contextEpoch, getSession, ensureSession, spaceCache } from '../../services/session';
 import { listDiaryMonth } from '../../services/diary';
 import { listEvents, listTodos, mutateActivity } from '../../services/activities';
 import { listAnniversaries } from '../../services/anniversaries';
@@ -15,6 +15,7 @@ Page({
     cloudDiaryDays: [] as CloudDiaryDay[], diaryAvailable: runtime.mode === 'preview', diaryLoadError: '',
     cloudTodos: [] as CloudTodo[], cloudTodoMonth: '', todoAvailable: runtime.mode === 'preview', eventsAvailable: runtime.mode === 'preview', todoLoadError: '', todoVersion: 0, todoCompleted: false, todoRetrying: false, todoPendingPayload: '', todoPendingAction: '', todoActionError: '', todoEditEpoch: 0,
     noSpace: false, available: false,
+    cloudMonth: '', anniversaryReady: false, anniversaryLoadError: '', anniversaryLoading: false, eventsLoading: false, todoLoading: false, diaryLoading: false,
     today: '', selected: '', month: '', monthTitle: '', heading: '',
     space: { name: '', subtitle: '', cover: 'cat', memberNames: [] as string[] },
     anniversaries: [] as { id: string; name: string; label: string; note: string; cover: string; tone: string }[],
@@ -27,7 +28,7 @@ Page({
     const today = todayInShanghai(Date.now());
     this.setData({ today, selected: today, month: today.slice(0, 7) });
   },
-  onHide() { this.setData({ active: false, cloudLoading: false, cloudBusy: false, todoBusy: false, viewEpoch: this.data.viewEpoch + 1 }); },
+  onHide() { this.setData({ active: false, cloudLoading: false, cloudBusy: false, todoBusy: false, anniversaryLoading: false, eventsLoading: false, todoLoading: false, diaryLoading: false, viewEpoch: this.data.viewEpoch + 1 }); },
   onUnload() { this.onHide(); },
   onShow() {
     this.setData({ active: true, viewEpoch: this.data.viewEpoch + 1 });
@@ -40,41 +41,70 @@ Page({
     return this.refresh();
   },
   onPullDownRefresh() {
-    const result = this.refresh();
-    wx.stopPullDownRefresh(); return result;
+    const result = runtime.mode === 'cloud' ? this.refreshCloud(true) : this.refresh();
+    return Promise.resolve(result).finally(() => wx.stopPullDownRefresh());
   },
   currentCloud(view: number, epoch: number, spaceId: string): boolean { return this.data.active && this.data.viewEpoch === view && contextEpoch() === epoch && getSession()?.currentSpace?.id === spaceId && this.data.cloudSpaceId === spaceId; },
-  clearCloud() { this.setData({ available: false, cloudSpaceId: '', dayAvailable: false, cloudItems: [], cloudEvents: [], cloudEventMonth: '', anniversaries: [], space: { name: '', cover: 'cat', subtitle: '', memberNames: [] }, marks: {}, day: { events: [], todos: [], diary: null }, todoOpen: false, todoText: '', todoInitialText: '', todoDate: '', todoId: '', todoVersion: 0, todoCompleted: false, todoBusy: false, todoRetrying: false, todoPendingPayload: '', todoPendingAction: '', todoActionError: '', todoLoadError: '', cloudTodos: [], cloudTodoMonth: '', todoAvailable: false, eventsAvailable: false, cloudDiaryDays: [], diaryAvailable: false, diaryLoadError: '' }); },
-  async refreshCloud() {
+  clearCloud() { this.setData({ available: false, cloudLoading: false, anniversaryLoading: false, eventsLoading: false, todoLoading: false, diaryLoading: false, cloudSpaceId: '', cloudMonth: '', anniversaryReady: false, anniversaryLoadError: '', dayAvailable: false, cloudItems: [], cloudEvents: [], cloudEventMonth: '', anniversaries: [], space: { name: '', cover: 'cat', subtitle: '', memberNames: [] }, marks: {}, day: { events: [], todos: [], diary: null }, todoOpen: false, todoText: '', todoInitialText: '', todoDate: '', todoId: '', todoVersion: 0, todoCompleted: false, todoBusy: false, todoRetrying: false, todoPendingPayload: '', todoPendingAction: '', todoActionError: '', todoLoadError: '', cloudTodos: [], cloudTodoMonth: '', todoAvailable: false, eventsAvailable: false, cloudDiaryDays: [], diaryAvailable: false, diaryLoadError: '' }); },
+  prepareCloudMonth() {
+    const month = this.data.month, selected = this.data.selected;
+    const presentation = { monthTitle: `${Number(month.slice(0, 4))}年 ${Number(month.slice(5, 7))}月`, heading: formatDayHeading(selected) };
+    if (this.data.cloudMonth !== month) this.setData({ ...presentation, cloudMonth: month, cloudEvents: [], cloudEventMonth: '', cloudTodos: [], cloudTodoMonth: '', cloudDiaryDays: [], eventsAvailable: false, todoAvailable: false, diaryAvailable: false, dayAvailable: false, eventsLoading: true, todoLoading: true, diaryLoading: true, todoLoadError: '', diaryLoadError: '', marks: {}, day: { events: [], todos: [], diary: null } });
+    else if (this.data.monthTitle !== presentation.monthTitle || this.data.heading !== presentation.heading) this.setData(presentation);
+  },
+  async refreshCloud(force = false) {
     if (!this.data.active) return;
-    const view = this.data.viewEpoch + 1; this.setData({ viewEpoch: view, cloudLoading: true, noSpace: false, cloudError: '', todoBusy: false });
+    const view = this.data.viewEpoch + 1; this.setData({ viewEpoch: view, noSpace: false, cloudError: '', todoBusy: false });
     if (!businessAvailable()) { this.clearCloud(); this.setData({ cloudLoading: false, cloudError: '双人空间还在准备中，请稍后再来。' }); return; }
     const known = getSession()?.currentSpace?.id;
     if (this.data.cloudSpaceId && known !== this.data.cloudSpaceId) this.clearCloud();
+    this.prepareCloudMonth(); this.setData({ cloudLoading: true });
     try {
-      const session = await refreshSession();
+      const session = await ensureSession(force);
       if (!this.data.active || this.data.viewEpoch !== view) return;
       const space = session?.currentSpace;
       if (!space) { this.clearCloud(); this.setData({ noSpace: true, cloudError: '' }); return; }
       if (this.data.cloudSpaceId !== space.id) this.clearCloud();
       const epoch = contextEpoch();
       const today = todayInShanghai(Date.now());
-      this.setData({ cloudSpaceId: space.id, today, space: { name: space.name, cover: space.coverKey, subtitle: space.members.map(member => member.displayName).join(' · '), memberNames: space.members.map(member => member.displayName) }, monthTitle: `${Number((this.data.month || today.slice(0, 7)).slice(0, 4))}年 ${Number((this.data.month || today.slice(0, 7)).slice(5, 7))}月`, heading: formatDayHeading(this.data.selected || today), marks: {}, dayAvailable: false, });
-      const items = await listAnniversaries(space.id);
-      if (!this.currentCloud(view, epoch, space.id)) return;
-      this.setData({ available: true, cloudItems: items, anniversaries: items.map(item => ({ ...item, label: anniversaryLabel(item.date, today) })) });
-      const month = this.data.month, selected = this.data.selected;
-      const [eventResult, todoResult, diaryResult] = await Promise.allSettled([listEvents(space.id, month), listTodos(space.id, month), listDiaryMonth(space.id, month)]);
-      if (!this.currentCloud(view, epoch, space.id)) { if (this.data.active && this.data.viewEpoch === view && getSession()?.currentSpace?.id !== space.id) this.clearCloud(); return; }
-      const events = eventResult.status === 'fulfilled' ? eventResult.value : [], todos = todoResult.status === 'fulfilled' ? todoResult.value : [];
-      this.setData({ available: true, dayAvailable: eventResult.status === 'fulfilled' || todoResult.status === 'fulfilled' || diaryResult.status === 'fulfilled', cloudDiaryDays: diaryResult.status === 'fulfilled' ? diaryResult.value : [], diaryAvailable: diaryResult.status === 'fulfilled', diaryLoadError: diaryResult.status === 'rejected' ? loadErrorText(diaryResult.reason, '日记') : '', cloudEvents: events, cloudEventMonth: month, eventsAvailable: eventResult.status === 'fulfilled', cloudTodos: todos, cloudTodoMonth: month, todoAvailable: todoResult.status === 'fulfilled', cloudError: eventResult.status === 'rejected' ? loadErrorText(eventResult.reason, '活动') : '', todoLoadError: todoResult.status === 'rejected' ? loadErrorText(todoResult.reason, '待办') : '' });
-      this.renderCloudDay(selected); this.restoreCloudTodo();
+      const month = this.data.month;
+      this.prepareCloudMonth();
+      this.setData({ available: true, cloudLoading: true, cloudSpaceId: space.id, today, space: { name: space.name, cover: space.coverKey, subtitle: space.members.map(member => member.displayName === '空间成员' ? (member.id === session.user?.id ? '我' : '另一位成员') : member.displayName).join(' · '), memberNames: space.members.map(member => member.displayName) }, anniversaryLoading: true, eventsLoading: true, todoLoading: true, diaryLoading: true, anniversaryLoadError: '', todoLoadError: '', diaryLoadError: '' });
+      this.renderCloudDay(); this.restoreCloudTodo();
+      const current = () => {
+        if (!this.data.active || this.data.viewEpoch !== view) return false;
+        if (getSession()?.currentSpace?.id !== space.id) { this.clearCloud(); return false; }
+        return this.currentCloud(view, epoch, space.id);
+      };
+      const read = async <T>(request: Promise<T>, apply: (items: T) => void, reject: (error: unknown) => void) => {
+        try { const items = await request; if (current()) apply(items); }
+        catch (error) {
+          if (error instanceof ApiError && error.code === 'FORBIDDEN' && this.data.active && this.data.viewEpoch === view) {
+            clearSpace(space.id); this.clearCloud(); this.setData({ cloudLoading: false, noSpace: !getSession()?.currentSpace }); return;
+          }
+          if (current()) reject(error);
+        }
+      };
+      await Promise.all([
+        read(listAnniversaries(space.id, !force), items => {
+          this.setData({ anniversaryReady: true, anniversaryLoading: false, cloudItems: items, anniversaries: items.map(item => ({ ...item, label: anniversaryLabel(item.date, today) })) });
+        }, error => this.setData({ anniversaryLoading: false, anniversaryLoadError: loadErrorText(error, '纪念日') })),
+        read(listEvents(space.id, month, !force), items => {
+          this.setData({ eventsLoading: false, eventsAvailable: true, dayAvailable: true, cloudEvents: items, cloudEventMonth: month }); this.renderCloudDay();
+        }, error => this.setData({ eventsLoading: false, cloudError: loadErrorText(error, '活动') })),
+        read(listTodos(space.id, month, !force), items => {
+          this.setData({ todoLoading: false, todoAvailable: true, dayAvailable: true, cloudTodos: items, cloudTodoMonth: month }); this.renderCloudDay();
+        }, error => this.setData({ todoLoading: false, todoLoadError: loadErrorText(error, '待办') })),
+        read(listDiaryMonth(space.id, month, !force), items => {
+          this.setData({ diaryLoading: false, diaryAvailable: true, dayAvailable: true, cloudDiaryDays: items }); this.renderCloudDay();
+        }, error => this.setData({ diaryLoading: false, diaryLoadError: loadErrorText(error, '日记') })),
+      ]);
     } catch (error) {
       if (!this.data.active || this.data.viewEpoch !== view) return;
       if (error instanceof ApiError && error.code === 'FORBIDDEN') { if (this.data.cloudSpaceId) clearSpace(this.data.cloudSpaceId); this.clearCloud(); }
       if (this.data.cloudSpaceId && getSession()?.currentSpace?.id !== this.data.cloudSpaceId) this.clearCloud();
       this.setData({ cloudError: loadErrorText(error, '空间') });
-    } finally { if (this.data.active && this.data.viewEpoch === view) this.setData({ cloudLoading: false }); }
+    } finally { if (this.data.active && this.data.viewEpoch === view) this.setData({ cloudLoading: false, anniversaryLoading: false, eventsLoading: false, todoLoading: false, diaryLoading: false }); }
   },
   refresh() {
     if (runtime.mode === 'cloud') return this.refreshCloud();
@@ -98,7 +128,7 @@ Page({
     try { formatDayHeading(selected); }
     catch { wx.showToast({ title: '请选择有效日期', icon: 'none' }); return; }
     this.setData({ selected, month: selected.slice(0, 7) });
-    if (runtime.mode === 'cloud' && this.data.dayAvailable && this.data.cloudEventMonth === selected.slice(0, 7)) { this.setData({ heading: formatDayHeading(selected), day: { events: this.data.cloudEvents.filter(event => event.date === selected), todos: this.data.cloudTodos.filter(todo => todo.date === selected), diary: this.data.cloudDiaryDays.find(day => day.date === selected && day.entryCount > 0) || null } }); return; }
+    if (runtime.mode === 'cloud' && this.data.available && this.data.cloudMonth === selected.slice(0, 7)) { this.setData({ heading: formatDayHeading(selected) }); this.renderCloudDay(); return; }
     this.refresh();
   },
   onShiftMonth(event: WechatMiniprogram.TouchEvent) {
@@ -143,6 +173,7 @@ Page({
     const id = this.data.cloudSpaceId;
     if (!this.data.active || getSession()?.currentSpace?.id !== id || !this.data.todoOpen) return;
     const cache = spaceCache[id]; if (!cache) return; cache.drafts = cache.drafts || {};
+    if (!this.data.todoPendingPayload) { delete cache.drafts['todo:editor']; return; }
     cache.drafts['todo:editor'] = JSON.stringify({ id: this.data.todoId, date: this.data.todoDate, text: this.data.todoText, initialText: this.data.todoInitialText, version: this.data.todoVersion, completed: this.data.todoCompleted, pendingPayload: this.data.todoPendingPayload });
   },
   openCloudTodo(id = '') {
@@ -202,7 +233,7 @@ Page({
   onReloadTodo() {
     if (this.data.todoBusy || this.data.todoRetrying || !this.data.todoId) return;
     const view = this.data.viewEpoch, editor = this.data.todoEditEpoch, epoch = contextEpoch(), spaceId = this.data.cloudSpaceId, id = this.data.todoId, date = this.data.todoDate;
-    wx.showModal({ title: '放弃草稿并载入最新待办？', content: '未提交的修改会丢弃。', confirmText: '载入最新', success: async result => {
+    wx.showModal({ title: '放弃修改并载入最新待办？', content: '未提交的修改会丢弃。', confirmText: '载入最新', success: async result => {
       if (!result.confirm || !this.currentCloud(view, epoch, spaceId) || this.data.todoEditEpoch !== editor) return;
       this.setData({ todoBusy: true });
       try {
@@ -292,7 +323,7 @@ Page({
     wx.navigateTo({ url: `/pages/event-edit/index?date=${this.data.selected}` }); },
   onOpenEvent(event: WechatMiniprogram.CustomEvent<{ id: string }>) {
     wx.navigateTo({ url: `/pages/event-edit/index?id=${encodeURIComponent(event.detail.id)}` }); },
-  onSpaceManagement() { wx.navigateTo({ url: '/pages/space-settings/index' }); },
+  onSpaceManagement() { if (this.data.noSpace && !getSession()?.currentSpace) { wx.navigateTo({ url: '/pages/onboarding/index' }); return; } wx.switchTab({ url: '/pages/us/index' }); },
   onOpenUs() { wx.switchTab({ url: '/pages/us/index' }); },
   onOpenDiary() {
     if (runtime.mode === 'cloud' && !this.data.diaryAvailable) return; wx.navigateTo({ url: `/pages/diary/index?date=${this.data.selected}` }); },

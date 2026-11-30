@@ -9,4 +9,14 @@ function createModerateText(cloud, scene = 1) {
     return true;
   };
 }
-module.exports={createModerateText};
+function createModerateAvatar(cloud) {
+  return async (ctx, bytes) => {
+    let result;
+    try { result = await cloud.openapi.security.imgSecCheck({ media: { contentType: 'image/jpeg', value: bytes } }); }
+    catch (error) { fail(Number(error?.errCode) === 87014 ? 'CONTENT_REJECTED' : 'MODERATION_UNAVAILABLE'); }
+    if (Number(result?.errCode) === 87014) fail('CONTENT_REJECTED');
+    if (!result || result.errCode !== 0) fail('MODERATION_UNAVAILABLE');
+    return true;
+  };
+}
+module.exports={createModerateText,createModerateAvatar};

@@ -71,3 +71,22 @@
 .info-title { font-size: 24rpx; color: #8a957a; margin-bottom: 8rpx; }
 .page-footer { text-align: center; font-size: 19rpx; letter-spacing: 2rpx; color: #b1b99f; margin-top: 34rpx; }
 .unavailable { padding-top: 60rpx; }
+
+.profile-error { margin-top: 16rpx; color: #945453; font-size: 23rpx; }
+.partner-placeholder { color: var(--muted); font-size: 40rpx; }
+.member-invite { color: var(--green); font-size: 23rpx; padding: 16rpx; }
+
+.leave-space { margin-top: 40rpx; min-height: 88rpx; padding: 20rpx 28rpx; background: transparent; color: #a86359; font-size: 26rpx; }
+
+.home-title-row { display: flex; align-items: center; gap: 16rpx; }
+.home-title-row .home-name { min-width: 0; overflow-wrap: anywhere; }
+.home-edit { flex-shrink: 0; padding: 10rpx 0 10rpx 8rpx; color: #7b9270; font-size: 22rpx; }
+.member-share { margin: 0; padding: 0; background: transparent; line-height: 1.5; border-radius: 0; }
+.member-share::after { border: 0; }
+.invite-label { color: #527052; }
+.member-name { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.member-note { text-align: center; }
+.profile-panel { margin-top: 20rpx; }
+.profile-cancel { color: #8b987c; font-size: 23rpx; padding: 16rpx; }
+
+.cover-group-title { margin: 20rpx 0 12rpx; font-size: 21rpx; color: #8a967e; }

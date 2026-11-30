@@ -6,8 +6,24 @@ interface SessionState { user: Member | null; currentSpace: SpaceSummary | null 
 let session: SessionState | null = null;
 let epoch = 0;
 let latest = 0;
+let checkedAt = 0;
+let checkedEpoch = -1;
+let pendingEpoch = -1;
+let pendingSession: Promise<SessionState | null> | null = null;
+export async function ensureSession(force = false): Promise<SessionState | null> {
+  if (force) return refreshSession();
+  if (session && checkedEpoch === epoch && Date.now() - checkedAt < 10000) return session;
+  if (pendingSession && pendingEpoch === epoch) return pendingSession;
+  pendingEpoch = epoch; const pending = refreshSession(); pendingSession = pending;
+  try { return await pending; } finally { if (pendingSession === pending) pendingSession = null; }
+}
 export const spaceCache: Record<string, { drafts?: Record<string, string>; [key: string]: unknown }> = {};
 export function getSession(): SessionState | null { return session; }
+export function applyProfile(user: Member, expectedEpoch = epoch): boolean {
+  if (expectedEpoch !== epoch || !session?.user || session.user.id !== user.id) return false;
+  session = { ...session, user, currentSpace: session.currentSpace ? { ...session.currentSpace, members: session.currentSpace.members.map(member => member.id === user.id ? user : member) } : null };
+  epoch += 1; latest += 1; return true;
+}
 export function contextEpoch(): number { return epoch; }
 export function applySpace(space: SpaceSummary, expectedEpoch = epoch): boolean {
   if (expectedEpoch !== epoch || (session?.currentSpace?.id === space.id && session.currentSpace.version > space.version)) return false;
@@ -27,7 +43,7 @@ export async function refreshSession(): Promise<SessionState | null> {
     if (previous) { purgePhotoFiles(previous); delete spaceCache[previous]; clearMutations(previous); }
     epoch += 1;
   }
-  session = result; return session;
+  session = result; checkedAt = Date.now(); checkedEpoch = epoch; return session;
 }
 export function clearSpace(spaceId: string): void {
   purgePhotoFiles(spaceId); delete spaceCache[spaceId]; clearMutations(spaceId);

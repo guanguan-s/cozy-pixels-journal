@@ -3,19 +3,20 @@ import type { SpaceSummary } from '../../services/api';
 import { applySpace, contextEpoch, getSession, leaveSpace, refreshSession, spaceCache } from '../../services/session';
 
 Page({
-  data: { available: businessAvailable(), valid: false, busy: false, confirming: false, dirty: false, baseVersion: 0, space: null as SpaceSummary | null, name: '', coverKey: 'cat', error: '', token: '', expiresAt: 0, pendingRequestId: '', leaveStatus: '', active: true, viewEpoch: 0 },
+  data: { redirecting: false, currentUserId: '', available: businessAvailable(), valid: false, busy: false, confirming: false, dirty: false, baseVersion: 0, space: null as SpaceSummary | null, name: '', coverKey: 'cat', error: '', token: '', expiresAt: 0, pendingRequestId: '', leaveStatus: '', active: true, viewEpoch: 0 },
   currentView(viewEpoch: number): boolean { return this.data.active && this.data.viewEpoch === viewEpoch; },
-  onLoad() { wx.hideShareMenu(); },
-  onHide() { this.setData({ active: false, valid: false, busy: false, confirming: false, token: '', expiresAt: 0, viewEpoch: this.data.viewEpoch + 1 }); wx.hideShareMenu(); },
+  onLoad() { this.setData({ redirecting: true }); wx.hideShareMenu(); wx.switchTab({ url: '/pages/us/index' }); },
+  onHide() { this.setData({ active: false, valid: false, busy: false, confirming: false, token: '', expiresAt: 0, ...(!this.data.pendingRequestId ? { dirty: false } : {}), viewEpoch: this.data.viewEpoch + 1 }); wx.hideShareMenu(); },
   onUnload() { this.onHide(); },
   async onShow() {
+    if (this.data.redirecting) return;
     this.setData({ active: true, valid: false, busy: false, confirming: false, token: '', expiresAt: 0, viewEpoch: this.data.viewEpoch + 1 }); wx.hideShareMenu();
     if (!businessAvailable()) return;
     const viewEpoch = this.data.viewEpoch;
     try {
       const session = await refreshSession(); if (!this.currentView(viewEpoch)) return;
       const space = session?.currentSpace || null; const changed = this.data.space?.id !== space?.id;
-      this.setData({ valid: !!space, space, error: '', ...(changed || !this.data.dirty ? { name: space?.name || '', coverKey: space?.coverKey || 'cat', baseVersion: space?.version || 0, dirty: false } : {}) });
+      this.setData({ currentUserId: session?.user?.id || '', valid: !!space, space, error: '', ...(changed || !this.data.dirty ? { name: space?.name || '', coverKey: space?.coverKey || 'cat', baseVersion: space?.version || 0, dirty: false } : {}) });
       if (space?.canInvite) await this.onInvite();
     } catch (error) { if (this.currentView(viewEpoch)) this.setData({ error: errorText(error) }); }
   },
@@ -23,7 +24,7 @@ Page({
     if (!businessAvailable() || !this.data.active || this.data.busy || !this.data.space || !this.data.dirty) return;
     if (this.data.pendingRequestId) { this.setData({ error: '上次结果尚未确认，请保留原内容重试保存。' }); return; }
     const view = this.data.viewEpoch; const epoch = contextEpoch(); const spaceId = this.data.space.id;
-    wx.showModal({ title: '放弃资料草稿？', content: '未提交的名称和封面会清除，重新读取空间最新资料。', confirmText: '重新载入', success: async result => {
+    wx.showModal({ title: '放弃资料修改？', content: '未提交的名称和封面会清除，重新读取空间最新资料。', confirmText: '重新载入', success: async result => {
       if (!result.confirm || !this.currentView(view) || epoch !== contextEpoch() || getSession()?.currentSpace?.id !== spaceId || this.data.busy) return;
       this.setData({ dirty: false, error: '' }); await this.onShow();
     } });
@@ -70,10 +71,9 @@ Page({
       if (this.currentView(viewEpoch)) this.setData({ error: errorText(error) });
     } finally { if (this.currentView(viewEpoch)) this.setData({ busy: false }); }
   },
-  onInviteTap() { if (!this.data.token) return this.onInvite(); },
   onShareAppMessage(): WechatMiniprogram.Page.ICustomShareContent | WechatMiniprogram.Page.IAsyncCustomShareContent | void {
-    if (!this.currentTarget()?.canInvite || !this.data.token) return;
-    if (this.data.expiresAt <= Date.now()) {
+    if (!this.currentTarget()?.canInvite) return;
+    if (!this.data.token || this.data.expiresAt <= Date.now()) {
       const fallback = { title: '我们的小窝', imageUrl: '/assets/pixel/cat.png', path: '/pages/invite/index' };
       return { ...fallback, promise: this.onInvite().then(() => this.data.expiresAt > Date.now() ? this.onShareAppMessage() as WechatMiniprogram.Page.ICustomShareContent || fallback : fallback) };
     }
@@ -83,7 +83,7 @@ Page({
   onLeave() {
     const space = this.currentTarget(); if (!space || this.data.busy || this.data.confirming) return;
     const viewEpoch = this.data.viewEpoch; this.setData({ confirming: true });
-    wx.showModal({ title: '确认退出这个空间？', content: '退出后立即失去旧空间访问权限，私人草稿会被清除。另一人可继续使用；最后一人退出后关闭，30 天后清理。曾配对的旧空间不能再邀请新人。', confirmText: '确认退出', success: async result => {
+    wx.showModal({ title: '确认退出这个空间？', content: '退出后立即失去旧空间访问权限，私人修改会被清除。另一人可继续使用；最后一人退出后关闭，30 天后清理。曾配对的旧空间不能再邀请新人。', confirmText: '确认退出', success: async result => {
       if (!this.currentView(viewEpoch)) return;
       this.setData({ confirming: false }); if (!result.confirm || this.currentTarget()?.id !== space.id) return;
       await this.leaveConfirmed(space.id);

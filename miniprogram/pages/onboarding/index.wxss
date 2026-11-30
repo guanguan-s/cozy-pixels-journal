@@ -8,3 +8,8 @@
 .space-error { margin-top: 24rpx; color: #945453; }
 .space-members { margin: 28rpx 0; color: var(--green); }
 .leave-button { color: #945453; }
+
+.cover-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.profile-section-title, .joined-title { margin: 24rpx 0 18rpx; color: #65745b; font-size: 27rpx; }
+.later-button { margin-top: 20rpx; font-size: 23rpx; color: #8b987c; }
+.invitation-title { overflow-wrap: anywhere; font-size: 29rpx; }

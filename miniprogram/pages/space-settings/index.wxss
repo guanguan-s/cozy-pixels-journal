@@ -1,6 +1,6 @@
 .space-panel { margin-top: 32rpx; padding: 28rpx; }
 .space-panel input { margin: 20rpx 0; padding: 16rpx; border: 2rpx solid var(--line); }
-.space-panel .quiet-button { margin-top: 20rpx; }
+.space-panel .quiet-button { margin-top: 28rpx; }
 .cover-row { display: flex; gap: 16rpx; margin: 24rpx 0; }
 .cover-option { padding: 8rpx; border: 2rpx solid var(--line); }
 .cover-option.selected { border-color: var(--green); background: #edf2e5; }
@@ -8,3 +8,6 @@
 .space-error { margin-top: 24rpx; color: #945453; }
 .space-members { margin: 28rpx 0; color: var(--green); }
 .leave-button { color: #945453; }
+
+.invite-hint { margin-top: 20rpx; line-height: 1.8; }
+.space-panel .leave-button { margin-top: 36rpx; }

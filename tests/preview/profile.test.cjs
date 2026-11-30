@@ -66,3 +66,5 @@ test('space and anniversary returned objects cannot mutate saved state or anothe
   assert.equal(first.getAnniversaries()[0].name, '第一次见面');
   assert.equal(second.getSpace().name, '猫与狗之家');
 });
+
+test('decorative space covers save independently from anniversary illustration choices',()=>{const store=createPreviewStore('2026-11-20','preview');for(const cover of ['house','flower','moon','stars']){store.saveSpace({name:'小窝',cover});assert.equal(store.getSpace().cover,cover);assert.throws(()=>store.saveAnniversary({name:'纪念日',date:'2026-11-20',note:'',cover,tone:'pink'}),/封面/);}});

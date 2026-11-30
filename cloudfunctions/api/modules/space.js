@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { publicMember } = require('./profile');
 const { canInvite, leaveSpace } = require('../domain/membership');
 const { fail } = require('../lib/errors');
 const { validate, requestId: validRequestId } = require('../lib/validate');
@@ -16,7 +17,7 @@ function createSpaceService({ repo, now = Date.now, tokenKey, moderateText }) {
   }
   async function summary(tx, s) {
     const members = [];
-    for (const id of s.members) { const u = await tx.get('users', id); if (!u) fail('INTERNAL'); members.push({ id: u.publicId, displayName: u.displayName, avatarKey: u.avatarKey }); }
+    for (const id of s.members) { const u = await tx.get('users', id); if (!u) fail('INTERNAL'); members.push(publicMember(u)); }
     return { id: s.id, name: s.name, coverKey: s.coverKey, version: s.version, members, canInvite: canInvite(s) };
   }
   async function revoke(tx, s, time) {
@@ -36,9 +37,9 @@ function createSpaceService({ repo, now = Date.now, tokenKey, moderateText }) {
         if (action === 'update') await member(tx,ctx,u,input.spaceId);
         const op = await tx.get('operations',digest([ctx.userId,action,requestId]));
         if (!op) return null;
-        if (action === 'create') await member(tx,ctx,u,op.spaceId);
+        const current = await member(tx,ctx,u,op.spaceId);
         if (op.payloadHash !== digest(Object.keys(input).sort().map(k => [k,input[k]]))) fail('CONFLICT');
-        return op.result;
+        return { ...op.result, space: { ...op.result.space, members: (await summary(tx,current)).members } };
       });
       if (cached) return cached;
       let accepted;
@@ -60,7 +61,7 @@ function createSpaceService({ repo, now = Date.now, tokenKey, moderateText }) {
           if (!canInvite(s) || s.inviteHash !== op.tokenHash || !i || i.revokedAt || i.consumedBy || i.expiresAt <= time) fail('INVITE_INVALID');
           return { token: deriveToken(s.id,ctx.userId,requestId), expiresAt:i.expiresAt };
         }
-        return op.result;
+        return op.result?.space ? { ...op.result, space: { ...op.result.space, members: (await summary(tx,s)).members } } : op.result;
       }
       let result, tokenHash;
       if (action === 'create') {
@@ -100,7 +101,8 @@ function createSpaceService({ repo, now = Date.now, tokenKey, moderateText }) {
       s.revision++; s.updatedAt=time;
       await tx.set('spaces',s.id,s);
       // Invite results are reconstructed from the key; no token in operations.
-      await tx.set('operations',opId,{spaceId:s.id,payloadHash,...(action==='invite'?{tokenHash}:{result}),createdAt:time,expiresAt:time+7*86400000});
+      const storedResult = result?.space ? { ...result, space: { ...result.space, members: result.space.members.map(({ avatarImage, ...member }) => member) } } : result;
+      await tx.set('operations',opId,{spaceId:s.id,payloadHash,...(action==='invite'?{tokenHash}:{result:storedResult}),createdAt:time,expiresAt:time+7*86400000});
       return result;
     });
   }
@@ -109,10 +111,25 @@ function createSpaceService({ repo, now = Date.now, tokenKey, moderateText }) {
     return crypto.createHmac('sha256',tokenKey).update(digest([spaceId,userId,requestId])).digest('hex');
   }
   return {
+    invitation: (ctx, input) => {
+      validate('invitation', input);
+      if (!ctx?.userId) fail('UNAUTHENTICATED');
+      return repo.runTransaction(async tx => {
+        const hash = digest(input.token), invite = await tx.get('invites', hash);
+        if (!invite) fail('INVITE_INVALID');
+        const u = await tx.get('users', ctx.userId), s = await tx.get('spaces', invite.spaceId);
+        if (s && s.state === 'open' && u?.currentSpaceId === s.id && s.members.includes(ctx.userId)) return { inviterName: '', joined: true };
+        if (invite.revokedAt || invite.consumedBy || invite.expiresAt <= now()) fail('INVITE_INVALID');
+        if (!s || !canInvite(s) || s.inviteHash !== hash) fail('INVITE_INVALID');
+        const inviter = await tx.get('users', s.members[0]);
+        if (!inviter || inviter.currentSpaceId !== s.id) fail('INVITE_INVALID');
+        return { inviterName: inviter.displayName === '空间成员' ? '' : inviter.displayName };
+      });
+    },
     getSession: ctx => repo.runTransaction(async tx => {
       const u=await user(tx,ctx); await tx.set('users',ctx.userId,u);
       const s=u.currentSpaceId ? await member(tx,ctx,u,u.currentSpaceId) : null;
-      return {user:{id:u.publicId,displayName:u.displayName,avatarKey:u.avatarKey},currentSpace:s ? await summary(tx,s) : null};
+      return {user:publicMember(u),currentSpace:s ? await summary(tx,s) : null};
     }),
     ...Object.fromEntries(['create','invite','accept','leave','update'].map(action=>[action,(ctx,input,id)=>mutate(action,ctx,input,id)]))
   };

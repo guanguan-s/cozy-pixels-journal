@@ -22,7 +22,7 @@ function validateActivity(action,input) {
   }
   if(Object.hasOwn(input,'completed') && typeof input.completed!=='boolean') fail('INVALID_INPUT');
   if(input.referenceUrl && !/^https?:\/\/[^\s]+$/i.test(input.referenceUrl)) fail('INVALID_INPUT');
-  if(Object.hasOwn(input,'cover') && !['food','picnic','couple','diary','cat'].includes(input.cover)) fail('INVALID_INPUT');
+  if(Object.hasOwn(input,'cover') && !['food','picnic','couple','diary','cat','coffee','ticket','camera','suitcase'].includes(input.cover)) fail('INVALID_INPUT');
   if(Object.hasOwn(input,'date') && !validDate(input.date)) fail('INVALID_INPUT');
   if(Object.hasOwn(input,'month') && (typeof input.month!=='string'||!/^\d{4}-\d{2}$/.test(input.month)||!validDate(`${input.month}-01`))) fail('INVALID_INPUT');
 }

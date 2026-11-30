@@ -1,18 +1,18 @@
 <view class="agenda">
   <view class="heading"><view class="date">{{heading}}<text wx:if="{{isToday}}" class="today">今天</text></view><text class="small">我们的日常</text></view>
-  <view class="subheading"><text>一起去做</text><button disabled="{{!eventsAvailable}}" bindtap="onAddEvent" class="add">＋ 添加活动</button></view>
+  <view class="subheading"><view class="section-name"><image class="section-sticker" src="/assets/pixel/ticket.png" mode="aspectFit" aria-hidden="true" /><text>约会安排</text></view><button disabled="{{!eventsAvailable}}" bindtap="onAddEvent" class="add">＋ 添加活动</button></view>
   <block wx:if="{{eventsAvailable}}">
   <button wx:for="{{day.events}}" wx:key="id" class="event-card" data-id="{{item.id}}" bindtap="onOpenEvent">
     <image class="event-art" src="/assets/pixel/{{item.icon}}.png" mode="aspectFit"></image>
-    <view class="event-text"><view class="event-title">{{item.title}}</view><view class="event-note">{{item.note}}</view></view>
+    <view class="event-text"><view class="event-title">{{item.title}}</view><view class="event-note">{{item.note}}</view><view wx:if="{{item.addressText}}" class="event-address">地点：{{item.addressText}}</view></view>
     <text class="category">{{item.category}}</text>
     <text class="event-arrow">›</text>
   </button>
   <view wx:if="{{!day.events.length}}" class="empty">还没有安排，留一点空白给期待。</view>
   </block>
-  <view wx:if="{{!eventsAvailable}}" class="empty">活动暂不可用，请重试加载。</view>
+  <view wx:if="{{!eventsAvailable}}" class="empty"><pixel-loading wx:if="{{eventsLoading}}" compact="{{true}}" label="正在读取活动" /><text wx:else>活动暂不可用，请重试加载。</text></view>
   <block wx:if="{{todoAvailable}}">
-  <view class="subheading"><text>小事清单</text><button disabled="{{todoBusy}}" bindtap="onAddTodo" class="add">＋ 添加待办</button></view>
+  <view class="subheading"><view class="section-name"><image class="section-sticker" src="/assets/pixel/checklist.png" mode="aspectFit" aria-hidden="true" /><text>日常待办</text></view><button disabled="{{todoBusy}}" bindtap="onAddTodo" class="add">＋ 添加待办</button></view>
   <view class="todo-card" wx:if="{{day.todos.length}}">
     <view wx:for="{{day.todos}}" wx:key="id" class="todo-row">
       <button disabled="{{todoBusy}}" class="todo-check" data-id="{{item.id}}" bindtap="onToggleTodo" aria-label="{{item.completed ? '标为未完成：' : '完成：'}}{{item.text}}"><view class="checkbox {{item.completed ? 'checkbox--checked' : ''}}">{{item.completed ? '✓' : ''}}</view></button>
@@ -22,7 +22,7 @@
   </view>
   <view wx:else class="empty">想起什么小事，就记在这里。</view>
   </block>
-  <view wx:if="{{!todoAvailable}}" class="empty">待办暂不可用，请重试加载。</view>
+  <view wx:if="{{!todoAvailable}}" class="empty"><pixel-loading wx:if="{{todoLoading}}" compact="{{true}}" label="正在读取待办" /><text wx:else>待办暂不可用，请重试加载。</text></view>
   <block wx:if="{{diaryAvailable}}">
   <view class="subheading"><text>{{isToday ? '今天的共同日记' : '这一天的共同日记'}}</text><text class="diary-label">一天一页 · 两个人一起写</text></view>
   <button bindtap="onOpenDiary" class="diary-card">
@@ -31,5 +31,5 @@
     <text class="arrow">›</text>
   </button>
   </block>
-  <view wx:if="{{!diaryAvailable}}" class="empty">共同日记暂不可用，请重试加载。</view>
+  <view wx:if="{{!diaryAvailable}}" class="empty"><pixel-loading wx:if="{{diaryLoading}}" compact="{{true}}" label="正在读取日记" /><text wx:else>共同日记暂不可用，请重试加载。</text></view>
 </view>

@@ -4,6 +4,8 @@ const STICKERS = Object.freeze([
   { key: 'cat', name: '猫猫陪你', asset: 'cat' }, { key: 'dog', name: '小狗贴贴', asset: 'dog' },
   { key: 'heart', name: '比个心', asset: 'heart' }, { key: 'happy', name: '今天开心', asset: 'happy' },
   { key: 'food', name: '一起干饭', asset: 'food' }, { key: 'picnic', name: '出去玩呀', asset: 'picnic' },
+  { key: 'hug', name: '给你抱抱', asset: 'hug' }, { key: 'shy', name: '有点害羞', asset: 'shy' },
+  { key: 'sleepy', name: '困困了', asset: 'sleepy' }, { key: 'teary', name: '有点委屈', asset: 'teary' },
 ].map(item => Object.freeze(item)));
 const copy = value => JSON.parse(JSON.stringify(value));
 
